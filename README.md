@@ -222,11 +222,37 @@ More detail: [docs/test-data-and-views.md](docs/test-data-and-views.md).
 | Name | Image | Host port | Purpose |
 |------|--------|-----------|---------|
 | `dairy-postgres` | `postgres:16.10-alpine` (pulled) | **5434** → 5432 | Database `dairy_management` |
+| `dairy-seaweedfs` | `chrislusf/seaweedfs:3.85` | **8333** (S3), **9333** (cluster) | Object storage for images |
 | `dairy-api` | Built from `deployments/docker/Dockerfile` | **8081** | REST API |
 
 Compose file: `sri-renuka-dairy-api/compose.yaml`.
 
-Persistent data: Docker volume `dairy-postgres-data` (survives `docker compose down`).
+Persistent data:
+
+- `dairy-postgres-data` — SQL
+- `seaweed-data` — uploaded photos (herd reports, bill receipts)
+
+### Image storage (SeaweedFS)
+
+Supervisor **incident report photos** and **purchase receipt uploads** are stored in **SeaweedFS** (S3 API), not on the API container disk.
+
+- Bucket: `dfms-uploads` (created automatically on first upload)
+- Postgres still holds metadata (`image_key`, `storage_key`, size, content-type)
+- Docker API env (in `compose.yaml`): `STORAGE_PROVIDER=s3`, endpoint `http://seaweedfs:8333`
+- Dev credentials: `deployments/docker/seaweed-s3.json` (`dfms_access` / `dfms_secret`)
+
+**Native API** with Docker Seaweed only:
+
+```bash
+export STORAGE_PROVIDER=s3
+export S3_ENDPOINT=http://127.0.0.1:8333
+export S3_BUCKET=dfms-uploads
+export S3_ACCESS_KEY_ID=dfms_access
+export S3_SECRET_ACCESS_KEY=dfms_secret
+make run
+```
+
+**Local disk only** (no Seaweed): `STORAGE_PROVIDER=local` and `STORAGE_LOCAL_PATH=tmp/uploads`.
 
 ---
 

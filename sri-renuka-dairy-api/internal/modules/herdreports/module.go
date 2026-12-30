@@ -29,7 +29,7 @@ func OpenLocalStore(path string) storage.Store {
 	store, err := storage.NewLocalStore(path)
 	if err != nil {
 		slog.Error("open local storage", "error", err)
-		return unavailableStore{}
+		return UnavailableStore()
 	}
 	return store
 }

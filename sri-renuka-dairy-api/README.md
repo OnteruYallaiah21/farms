@@ -8,7 +8,7 @@ This project lives in `sri-renuka-dairy-api/` and follows the structure in `AGEN
 
 ## Local setup
 
-**Docker (easiest for a new machine):** see the root [../README.md](../README.md) — `docker compose up`, migrate, and seed.
+**Docker (easiest for a new machine):** see the root [../README.md](../README.md) — `docker compose up`, migrate, and seed. Compose includes **SeaweedFS** for supervisor/admin image uploads (S3-compatible).
 
 **Native Go + Postgres:**
 

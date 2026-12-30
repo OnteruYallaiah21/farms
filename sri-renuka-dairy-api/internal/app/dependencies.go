@@ -28,6 +28,7 @@ import (
 	"sri-renuka-dairy-api/internal/modules/users"
 	"sri-renuka-dairy-api/internal/platform/monitoring"
 	"sri-renuka-dairy-api/internal/platform/security"
+	"sri-renuka-dairy-api/internal/platform/storage"
 )
 
 type Dependencies struct {
@@ -77,7 +78,19 @@ func NewDependencies(cfg config.Config, log *slog.Logger, pool *pgxpool.Pool, to
 	animalsModule := animals.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
 	reportsModule := reports.NewModule(pool)
 	financeModule := finance.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
-	store := herdreports.OpenLocalStore(cfg.StorageLocalPath)
+	store, err := storage.Open(context.Background(), storage.OpenConfig{
+		Provider:          cfg.StorageProvider,
+		LocalPath:         cfg.StorageLocalPath,
+		S3Endpoint:        cfg.S3Endpoint,
+		S3Bucket:          cfg.S3Bucket,
+		S3AccessKeyID:     cfg.S3AccessKeyID,
+		S3SecretAccessKey: cfg.S3SecretAccessKey,
+		S3Region:          cfg.S3Region,
+	})
+	if err != nil {
+		log.Error("open file storage", "provider", cfg.StorageProvider, "error", err)
+		store = herdreports.UnavailableStore()
+	}
 	uploadLimit := int64(cfg.MaxUploadSizeMB) << 20
 	billsModule := bills.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, store, cfg.MaxJSONBodyBytes, uploadLimit)
 	milkModule := milk.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)

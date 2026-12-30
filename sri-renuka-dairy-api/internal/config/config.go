@@ -26,6 +26,11 @@ type Config struct {
 	MaxUploadSizeMB    int
 	StorageProvider    string
 	StorageLocalPath   string
+	S3Endpoint         string
+	S3Bucket           string
+	S3AccessKeyID      string
+	S3SecretAccessKey  string
+	S3Region           string
 	ReadTimeout        time.Duration
 	WriteTimeout       time.Duration
 	IdleTimeout        time.Duration
@@ -47,6 +52,11 @@ func Load() (Config, error) {
 		JWTPrivateKeyPath:  strings.TrimSpace(os.Getenv("JWT_PRIVATE_KEY_PATH")),
 		StorageProvider:    envOr("STORAGE_PROVIDER", "local"),
 		StorageLocalPath:   envOr("STORAGE_LOCAL_PATH", "tmp/uploads"),
+		S3Endpoint:         strings.TrimSpace(os.Getenv("S3_ENDPOINT")),
+		S3Bucket:           strings.TrimSpace(os.Getenv("S3_BUCKET")),
+		S3AccessKeyID:      strings.TrimSpace(os.Getenv("S3_ACCESS_KEY_ID")),
+		S3SecretAccessKey:  strings.TrimSpace(os.Getenv("S3_SECRET_ACCESS_KEY")),
+		S3Region:           envOr("S3_REGION", "us-east-1"),
 		CORSAllowedOrigins: splitCSV(envOr("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173")),
 		MaxJSONBodyBytes:   1 << 20,
 		AccessTokenTTL:     15 * time.Minute,
@@ -134,6 +144,18 @@ func (c Config) validate() error {
 	}
 	if c.IsProduction() && len(c.CORSAllowedOrigins) == 0 {
 		return fmt.Errorf("CORS_ALLOWED_ORIGINS is required in production")
+	}
+	provider := strings.ToLower(strings.TrimSpace(c.StorageProvider))
+	if provider == "s3" || provider == "seaweedfs" || provider == "seaweed" {
+		if c.S3Endpoint == "" {
+			return fmt.Errorf("S3_ENDPOINT is required when STORAGE_PROVIDER=%s", c.StorageProvider)
+		}
+		if c.S3Bucket == "" {
+			return fmt.Errorf("S3_BUCKET is required when STORAGE_PROVIDER=%s", c.StorageProvider)
+		}
+		if c.S3AccessKeyID == "" || c.S3SecretAccessKey == "" {
+			return fmt.Errorf("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required when STORAGE_PROVIDER=%s", c.StorageProvider)
+		}
 	}
 	return nil
 }

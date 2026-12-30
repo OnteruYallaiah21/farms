@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "dfms",
+      "credentials": [
+        {
+          "accessKey": "dfms_access",
+          "secretKey": "dfms_secret"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
