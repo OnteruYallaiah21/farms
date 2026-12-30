@@ -6,7 +6,25 @@ This project lives in `sri-renuka-dairy-web/` and talks to `sri-renuka-dairy-api
 
 ## Local setup
 
-Start the API first:
+`docker compose` **does not work in this folder** — there is no `compose.yaml` here. Use the API folder or repo root (see below).
+
+Start the API first (Docker):
+
+```bash
+cd ..   # repo root (DFMS), not sri-renuka-dairy-web
+make docker-up
+make docker-migrate
+```
+
+Or from the API package:
+
+```bash
+cd ../sri-renuka-dairy-api
+docker compose up -d --build
+docker compose exec api /app/migrate up
+```
+
+Native API (no Docker):
 
 ```bash
 cd ../sri-renuka-dairy-api

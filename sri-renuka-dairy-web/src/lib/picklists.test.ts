@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { displayLabel } from "@/lib/labels";
-import { picklistChoiceLabel, picklistItems } from "@/lib/picklists";
+import { picklistChoiceLabel, picklistDisplayByPicklist, picklistItems } from "@/lib/picklists";
 
 describe("picklists", () => {
   it("renders English (Telugu) for dropdown options", () => {
@@ -14,5 +14,11 @@ describe("picklists", () => {
     expect(displayLabel("FEED")).toBe("Feed (దాణా)");
     expect(displayLabel("CALF")).toBe("Calf (చిన్న దూడ)");
     expect(displayLabel("Murrah")).toBe("Murrah (ముర్రా బర్రు)");
+  });
+
+  it("milk buyer customerKind has dedicated labels", () => {
+    expect(picklistDisplayByPicklist("customerKind", "HOUSEHOLD")).toBe("Household (గృహ వినియోగం)");
+    expect(picklistDisplayByPicklist("customerKind", "OTHER")).toBe("Other buyer (ఇతర కొనుగోలుదారు)");
+    expect(picklistDisplayByPicklist("feedType", "OTHER")).toBe("Other feed (ఇతర దాణా)");
   });
 });

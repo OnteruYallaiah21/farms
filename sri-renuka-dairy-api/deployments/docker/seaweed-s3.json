@@ -1,11 +1,11 @@
 {
   "identities": [
     {
-      "name": "dfms",
+      "name": "renuka",
       "credentials": [
         {
-          "accessKey": "dfms_access",
-          "secretKey": "dfms_secret"
+          "accessKey": "renuka_access",
+          "secretKey": "renuka_secret"
         }
       ],
       "actions": ["Admin", "Read", "Write", "List", "Tagging"]

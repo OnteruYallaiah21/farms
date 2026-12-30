@@ -126,6 +126,18 @@ body {
   background: var(--btn-primary-hover);
 }
 
+.btn-brand {
+  background: var(--brand-gradient);
+  color: #ffffff;
+  border: 1px solid rgb(0 178 169 / 0.45);
+  box-shadow: 0 4px 16px rgb(0 163 224 / 0.35);
+}
+
+.btn-brand:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 6px 20px rgb(0 178 169 / 0.45);
+}
+
 .btn-secondary {
   background: #ffffff;
   color: var(--btn-secondary-accent);
@@ -148,6 +160,7 @@ body {
 
 .btn:disabled,
 .btn-primary:disabled,
+.btn-brand:disabled,
 .btn-secondary:disabled,
 .btn-ghost:disabled {
   background: #F4F7F8;

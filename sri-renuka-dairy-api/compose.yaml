@@ -1,9 +1,9 @@
-name: r-farms
+name: sri-renuka-dairy
 
 services:
   seaweedfs:
     image: chrislusf/seaweedfs:3.85
-    container_name: r-farms-seaweedfs
+    container_name: sri-renuka-dairy-seaweedfs
     command:
       - server
       - -dir=/data
@@ -12,7 +12,7 @@ services:
       - -s3.port=8333
       - -s3.config=/etc/seaweedfs/s3.json
     volumes:
-      - r-farms-seaweed-data:/data
+      - sri-renuka-dairy-seaweed-data:/data
       - ./deployments/docker/seaweed-s3.json:/etc/seaweedfs/s3.json:ro
     ports:
       - "127.0.0.1:8333:8333"
@@ -27,7 +27,7 @@ services:
 
   postgres:
     image: postgres:16.10-alpine
-    container_name: r-farms-postgres
+    container_name: sri-renuka-dairy-postgres
     environment:
       POSTGRES_USER: dfms
       POSTGRES_PASSWORD: dfms-local
@@ -35,7 +35,7 @@ services:
     ports:
       - "127.0.0.1:5434:5432"
     volumes:
-      - r-farms-postgres-data:/var/lib/postgresql/data
+      - sri-renuka-dairy-postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U dfms -d dairy_management"]
       interval: 5s
@@ -44,10 +44,11 @@ services:
     restart: unless-stopped
 
   api:
+    image: renuka-dairy-api:latest
     build:
       context: .
       dockerfile: deployments/docker/Dockerfile
-    container_name: r-farms-api
+    container_name: sri-renuka-dairy-api
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,12 +69,12 @@ services:
       JWT_PUBLIC_KEY_PATH: /run/secrets/jwt_public
       JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private
       LOG_LEVEL: info
-      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173,https://w7psvmpv-3000.usw3.devtunnels.ms
       STORAGE_PROVIDER: s3
       S3_ENDPOINT: http://seaweedfs:8333
-      S3_BUCKET: dfms-uploads
-      S3_ACCESS_KEY_ID: dfms_access
-      S3_SECRET_ACCESS_KEY: dfms_secret
+      S3_BUCKET: renuka-uploads
+      S3_ACCESS_KEY_ID: renuka_access
+      S3_SECRET_ACCESS_KEY: renuka_secret
       S3_REGION: us-east-1
     ports:
       - "127.0.0.1:8081:8081"
@@ -86,7 +87,7 @@ services:
   seed:
     profiles: ["seed"]
     image: golang:1.27.5-alpine
-    container_name: r-farms-seed
+    container_name: sri-renuka-dairy-seed
     depends_on:
       postgres:
         condition: service_healthy
@@ -104,5 +105,5 @@ services:
       - apk add --no-cache postgresql-client && ./scripts/seed.sh
 
 volumes:
-  r-farms-postgres-data:
-  r-farms-seaweed-data:
+  sri-renuka-dairy-postgres-data:
+  sri-renuka-dairy-seaweed-data:

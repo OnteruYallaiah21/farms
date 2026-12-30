@@ -12,11 +12,18 @@ import { backendPath, clientRequest, nextIdempotencyKey, withIdempotencyKey } fr
 import { ApiError } from "@/lib/api/errors";
 import type { MilkCustomer, MilkSale } from "@/lib/api/types";
 import { displayLabel } from "@/lib/labels";
+import { picklistChoiceLabel, picklistItems } from "@/lib/picklists";
 
 const inputClass = "form-control";
 const farmTimeZone = "Asia/Kolkata";
 
-const customerKinds = ["HOUSEHOLD", "DAIRY", "COLLECTION_CENTRE", "OTHER"] as const;
+const customerKindOptions = picklistItems("customerKind");
+const customerKinds = customerKindOptions.map((entry) => entry.value) as [
+  "HOUSEHOLD",
+  "DAIRY",
+  "COLLECTION_CENTRE",
+  "OTHER",
+];
 const paymentMethods = ["CASH", "UPI", "BANK"] as const;
 
 function farmToday(): string {
@@ -219,11 +226,11 @@ export function MilkSalesPanel() {
               <input className={inputClass} value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
             </label>
             <label className="form-field sm:col-span-2">
-              <span>Type</span>
+              <span>Buyer type</span>
               <select className={inputClass} value={newKind} onChange={(e) => setNewKind(e.target.value as typeof newKind)}>
-                {customerKinds.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {displayLabel(kind)}
+                {customerKindOptions.map((entry) => (
+                  <option key={entry.value} value={entry.value}>
+                    {picklistChoiceLabel(entry)}
                   </option>
                 ))}
               </select>
@@ -264,8 +271,15 @@ export function MilkSalesPanel() {
           </label>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-3">
-          <ActionButton icon={Send} onClick={handleSubmit} disabled={pending}>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <ActionButton
+            type="button"
+            icon={Send}
+            onClick={handleSubmit}
+            loading={pending}
+            loadingLabel="Saving…"
+            className="btn btn-brand w-full sm:w-auto"
+          >
             Save sale
           </ActionButton>
         </div>

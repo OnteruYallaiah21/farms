@@ -91,7 +91,7 @@ Wait until both services are healthy:
 docker compose ps
 ```
 
-You should see **`r-farms-postgres`**, **`r-farms-seaweedfs`**, and **`r-farms-api`** running.
+You should see **`sri-renuka-dairy-postgres`**, **`sri-renuka-dairy-seaweedfs`**, and **`sri-renuka-dairy-api`** running.
 
 ### 3. Apply database migrations (required before login)
 
@@ -221,42 +221,81 @@ More detail: [docs/test-data-and-views.md](docs/test-data-and-views.md).
 
 | Name | Image | Host port | Purpose |
 |------|--------|-----------|---------|
-| `r-farms-postgres` | `postgres:16.10-alpine` (pulled) | **5434** → 5432 | Database `dairy_management` |
-| `r-farms-seaweedfs` | `chrislusf/seaweedfs:3.85` | **8888** (filer UI), **8333** (S3), **9333** (cluster) | Object storage for images |
-| `r-farms-api` | Built from `deployments/docker/Dockerfile` | **8081** | REST API |
+| `sri-renuka-dairy-postgres` | `postgres:16.10-alpine` (pulled) | **5434** → 5432 | Database `dairy_management` |
+| `sri-renuka-dairy-seaweedfs` | `chrislusf/seaweedfs:3.85` | **8888** (filer UI), **8333** (S3), **9333** (cluster) | Object storage for images |
+| `sri-renuka-dairy-api` | `renuka-dairy-api:latest` (built from `deployments/docker/Dockerfile`) | **8081** | REST API |
 
-Compose project name: **`r-farms`** (`compose.yaml` top-level `name:`).
+Compose project name: **`sri-renuka-dairy`** (`compose.yaml` top-level `name:`).
 
 Compose file: `sri-renuka-dairy-api/compose.yaml`.
 
 Persistent data (Docker volumes):
 
-- `r-farms-postgres-data` — SQL
-- `r-farms-seaweed-data` — uploaded photos (herd reports, bill receipts)
+- `sri-renuka-dairy-postgres-data` — SQL
+- `sri-renuka-dairy-seaweed-data` — uploaded photos (herd reports, bill receipts)
 
 ### Image storage (SeaweedFS)
 
 Supervisor **incident report photos** and **purchase receipt uploads** are stored in **SeaweedFS** (S3 API), not on the API container disk.
 
-- Bucket: `dfms-uploads` (created automatically on first upload)
+- Bucket: `renuka-uploads` (created automatically on first upload)
 - Postgres still holds metadata (`image_key`, `storage_key`, size, content-type)
 - Docker API env (in `compose.yaml`): `STORAGE_PROVIDER=s3`, endpoint `http://seaweedfs:8333`
-- Dev credentials: `deployments/docker/seaweed-s3.json` (`dfms_access` / `dfms_secret`)
+- Dev credentials: `deployments/docker/seaweed-s3.json` (`renuka_access` / `renuka_secret`)
 
-**Browse uploads in the browser (dev):** after `docker compose up -d`, open [http://127.0.0.1:8888](http://127.0.0.1:8888) for the SeaweedFS **filer** UI. S3 objects from the app usually appear under **`/buckets/dfms-uploads/`** (e.g. `herd-reports/…`, `bill-receipts/…`). Cluster JSON only: [http://127.0.0.1:9333/cluster/status](http://127.0.0.1:9333/cluster/status).
+**Browse uploads in the browser (dev):** after `docker compose up -d`, open [http://127.0.0.1:8888](http://127.0.0.1:8888) for the SeaweedFS **filer** UI. S3 objects from the app usually appear under **`/buckets/renuka-uploads/`** (e.g. `herd-reports/…`, `bill-receipts/…`). Cluster JSON only: [http://127.0.0.1:9333/cluster/status](http://127.0.0.1:9333/cluster/status).
 
 **Native API** with Docker Seaweed only:
 
 ```bash
 export STORAGE_PROVIDER=s3
 export S3_ENDPOINT=http://127.0.0.1:8333
-export S3_BUCKET=dfms-uploads
-export S3_ACCESS_KEY_ID=dfms_access
-export S3_SECRET_ACCESS_KEY=dfms_secret
+export S3_BUCKET=renuka-uploads
+export S3_ACCESS_KEY_ID=renuka_access
+export S3_SECRET_ACCESS_KEY=renuka_secret
 make run
 ```
 
 **Local disk only** (no Seaweed): `STORAGE_PROVIDER=local` and `STORAGE_LOCAL_PATH=tmp/uploads`.
+
+---
+
+## Docker Desktop images (this repo vs old stacks)
+
+| Image name | Keep? | Notes |
+|------------|-------|--------|
+| **`renuka-dairy-api:latest`** | Yes | Current DFMS API (from `make docker-up` / `compose.yaml`) |
+| `postgres:16.10-alpine` | Yes | Pulled DB image used by compose |
+| `chrislusf/seaweedfs:3.85` | Yes | Object storage for uploads |
+| `golang:1.27.5-alpine` | Optional | Only for one-shot `seed` profile |
+| `renukafarms-api` / `renukafarms-web` | Optional | **Older Renuka project** (~3 months) — safe to delete if you no longer run that stack |
+| `siridhara-api` / `siridhara-web` | Optional | Different app — delete if unused |
+| `r-farms-api` | Remove | Superseded by `renuka-dairy-api:latest` |
+| `sri-renuka-dairy-api:local` | Remove | Old tag — rebuild pulls `renuka-dairy-api:latest` |
+| `sri-renuka-dairy-api-api` | Remove | Accidental duplicate name from compose auto-tagging |
+| `ksheera-*` / `busybox` placeholders | Optional | Unrelated registry placeholders — prune if unused |
+| `pgvector/pgvector`, `keycloak`, `aws-cli` | Optional | Not part of this compose file |
+
+Rebuild the canonical API image after pulling:
+
+```bash
+cd sri-renuka-dairy-api
+docker compose build --no-cache api
+```
+
+Prune **dangling** layers only (safe):
+
+```bash
+docker image prune
+```
+
+Remove specific obsolete tags (only if no container uses them):
+
+```bash
+docker rmi r-farms-api:latest sri-renuka-dairy-api:local sri-renuka-dairy-api-api:latest 2>/dev/null || true
+```
+
+There is **no `renuka-dairy-web` image** in this repo yet; the Next.js app runs via `npm run dev` in `sri-renuka-dairy-web/`.
 
 ---
 
@@ -310,7 +349,7 @@ docker compose restart api
 
 ## Troubleshooting
 
-**`r-farms-api` exits or unhealthy**
+**`sri-renuka-dairy-api` exits or unhealthy**
 
 - Confirm JWT files exist: `ls tmp/jwt/private.pem tmp/jwt/public.pem`
 - Check logs: `docker compose logs api`

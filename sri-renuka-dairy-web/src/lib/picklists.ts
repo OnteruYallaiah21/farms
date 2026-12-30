@@ -25,6 +25,7 @@ export type PicklistId =
   | "userRole"
   | "assignableUserRole"
   | "feedType"
+  | "customerKind"
   | "farmStatus"
   | "buffaloBreed"
   | "healthRestrictionKind";
@@ -145,6 +146,12 @@ export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
     item("MINERAL_MIX", "Mineral mix", "మినరల్ మిశ్రమం"),
     item("OTHER", "Other feed", "ఇతర దాణా"),
   ],
+  customerKind: [
+    item("HOUSEHOLD", "Household", "గృహ వినియోగం"),
+    item("DAIRY", "Dairy", "పాల షాపు / డైరీ"),
+    item("COLLECTION_CENTRE", "Collection centre", "సేకరణ కేంద్రం"),
+    item("OTHER", "Other buyer", "ఇతర కొనుగోలుదారు"),
+  ],
   farmStatus: [
     item("ACTIVE", "Active", "సక్రియం"),
     item("INACTIVE", "Inactive", "నిష్క్రియం"),
@@ -179,6 +186,21 @@ export function picklistDisplayByValue(value: string | null | undefined): string
     return null;
   }
   const entry = byValue.get(value) ?? byValue.get(value.toUpperCase());
+  if (!entry) {
+    return null;
+  }
+  return picklistChoiceLabel(entry);
+}
+
+/** Prefer this when the same API code exists in multiple picklists (e.g. OTHER). */
+export function picklistDisplayByPicklist(
+  id: PicklistId,
+  value: string | null | undefined,
+): string | null {
+  if (!value) {
+    return null;
+  }
+  const entry = picklists[id].find((item) => item.value === value || item.value === value.toUpperCase());
   if (!entry) {
     return null;
   }

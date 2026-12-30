@@ -9,7 +9,7 @@ include .env
 export
 endif
 
-.PHONY: setup run dev build clean fmt lint vet security test test-unit test-integration test-e2e test-race coverage db-up db-down migrate-up migrate-down migrate-create seed sqlc docker-build docker-up docker-down verify deploy
+.PHONY: setup run dev build clean fmt lint vet security test test-unit test-integration test-e2e test-race coverage db-up db-down migrate-up migrate-down migrate-create seed sqlc docker-build docker-up docker-up-build docker-down docker-migrate docker-seed verify deploy
 
 setup:
 	$(GO) mod download
@@ -93,13 +93,22 @@ sqlc:
 	@if command -v sqlc >/dev/null 2>&1; then sqlc generate; else echo "sqlc is not installed"; exit 1; fi
 
 docker-build:
-	docker build -f deployments/docker/Dockerfile -t sri-renuka-dairy-api:local .
+	docker build -f deployments/docker/Dockerfile -t renuka-dairy-api:latest .
 
 docker-up:
 	docker compose up -d
 
+docker-up-build:
+	docker compose up -d --build
+
 docker-down:
 	docker compose down
+
+docker-migrate:
+	docker compose exec api /app/migrate up
+
+docker-seed:
+	docker compose --profile seed run --rm seed
 
 verify: fmt vet test
 
