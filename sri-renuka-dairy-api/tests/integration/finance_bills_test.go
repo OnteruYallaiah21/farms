@@ -127,11 +127,20 @@ func TestAPI_AnyAdminCanApproveOperatorBill(t *testing.T) {
 
 	createAdminStatus, createAdminBody := postJSONBody(t, server.URL+"/api/v1/users", adminToken, map[string]string{
 		"username": "nightadmin", "password": "Admin123!", "display_name": "Night Admin", "role": "ADMIN",
+		"email": "nightadmin@sri-renuka.local", "phone": "9000000002",
 	})
 	if createAdminStatus != http.StatusCreated {
 		t.Fatalf("create second admin status = %d body = %s", createAdminStatus, createAdminBody)
 	}
 	secondAdminToken := login(t, server.URL, "nightadmin", "Admin123!")
+	changeStatus, changeBody := postJSONBody(t, server.URL+"/api/v1/auth/change-password", secondAdminToken, map[string]string{
+		"current_password": "Admin123!",
+		"new_password":     "NightAdmin123!",
+	})
+	if changeStatus != http.StatusOK {
+		t.Fatalf("second admin change-password status = %d body = %s", changeStatus, changeBody)
+	}
+	secondAdminToken = login(t, server.URL, "nightadmin", "NightAdmin123!")
 
 	status, body := postJSONBody(t, server.URL+"/api/v1/bills", operatorToken, map[string]any{
 		"vendor_name": "Village Medical",

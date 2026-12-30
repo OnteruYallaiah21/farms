@@ -126,15 +126,27 @@ func TestAPI_DailyMilkSubmitLocksBuffaloRecord(t *testing.T) {
 		t.Fatalf("expected milk submitter metadata: %s", workerBody)
 	}
 
-	duplicateStatus, duplicateBody := postJSONBody(t, server.URL+"/api/v1/milk-entries", operatorToken, map[string]any{
+	resubmitStatus, resubmitBody := postJSONBody(t, server.URL+"/api/v1/milk-entries", operatorToken, map[string]any{
 		"animal_id":       animal.Data.ID,
 		"session":         "MORNING",
 		"quantity_litres": "7.000",
 		"fat_percent":     "7.00",
 		"temperature_c":   "39.0",
 	})
-	if duplicateStatus != http.StatusConflict {
-		t.Fatalf("duplicate milk status = %d body = %s", duplicateStatus, duplicateBody)
+	if resubmitStatus != http.StatusCreated {
+		t.Fatalf("same-day milk resubmit status = %d body = %s", resubmitStatus, resubmitBody)
+	}
+	var resubmitted struct {
+		Data struct {
+			QuantityLitres string `json:"quantity_litres"`
+			Version        int    `json:"version"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(resubmitBody), &resubmitted); err != nil {
+		t.Fatal(err)
+	}
+	if resubmitted.Data.QuantityLitres != "7.000" || resubmitted.Data.Version < 2 {
+		t.Fatalf("expected same-day milk update: %s", resubmitBody)
 	}
 
 	eveningStartStatus, eveningStartBody := postJSONBody(t, server.URL+"/api/v1/milk-entries/starts", operatorToken, map[string]any{

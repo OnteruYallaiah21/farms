@@ -56,6 +56,7 @@ func TestAPI_CreateUserAndFarm(t *testing.T) {
 
 	createUser, createUserBody := postJSONBody(t, server.URL+"/api/v1/users", token, map[string]string{
 		"username": "nightshift", "password": "Worker123!", "display_name": "Night Shift", "role": "WORKER",
+		"email": "nightshift@sri-renuka.local", "phone": "9000000001",
 	})
 	if createUser != http.StatusCreated {
 		t.Fatalf("create user status = %d body = %s", createUser, createUserBody)

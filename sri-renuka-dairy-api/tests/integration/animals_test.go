@@ -98,7 +98,7 @@ func TestAPI_RegisterAnimalAndProtectPurchase(t *testing.T) {
 	assertStatus(t, server.URL+"/api/v1/animals/"+created.Data.ID+"/purchase", adminToken, http.StatusOK)
 	assertStatus(t, server.URL+"/api/v1/reports/overview", adminToken, http.StatusOK)
 	assertStatus(t, server.URL+"/api/v1/reports/overview", operatorToken, http.StatusOK)
-	assertStatus(t, server.URL+"/api/v1/animals/"+created.Data.ID+"/history", operatorToken, http.StatusOK)
+	assertStatus(t, server.URL+"/api/v1/animals/"+created.Data.ID+"/history", operatorToken, http.StatusForbidden)
 	assertStatus(t, server.URL+"/api/v1/animals/"+created.Data.ID+"/history", adminToken, http.StatusOK)
 	assertStatus(t, server.URL+"/api/v1/sheds", adminToken, http.StatusOK)
 }

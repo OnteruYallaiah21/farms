@@ -17,6 +17,8 @@ func TestSpecRBAC_OperatorOperationalNotFinancialAdmin(t *testing.T) {
 	assertStatus(t, server.URL+"/api/v1/animals/44444444-4444-4444-4444-444444444401/history", operatorToken, http.StatusForbidden)
 	assertStatus(t, server.URL+"/api/v1/reports/overview", operatorToken, http.StatusOK)
 	assertStatus(t, server.URL+"/api/v1/daily-activities?page=1&page_size=5", operatorToken, http.StatusOK)
+	assertStatus(t, server.URL+"/api/v1/milk-sales?page=1&page_size=5", operatorToken, http.StatusOK)
+	assertStatus(t, server.URL+"/api/v1/milk-customers?page=1&page_size=5", operatorToken, http.StatusOK)
 
 	assertStatus(t, server.URL+"/api/v1/users", operatorToken, http.StatusForbidden)
 	assertStatus(t, server.URL+"/api/v1/roles", operatorToken, http.StatusForbidden)

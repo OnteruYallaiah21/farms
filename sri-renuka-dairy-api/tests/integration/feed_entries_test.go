@@ -85,14 +85,26 @@ func TestAPI_DailyFeedSubmitLocksAnimalType(t *testing.T) {
 		t.Fatalf("expected feed submitter metadata: %s", workerBody)
 	}
 
-	duplicateStatus, duplicateBody := postJSONBody(t, server.URL+"/api/v1/feed-entries", operatorToken, map[string]any{
+	resubmitStatus, resubmitBody := postJSONBody(t, server.URL+"/api/v1/feed-entries", operatorToken, map[string]any{
 		"animal_id":   animal.Data.ID,
 		"session":     "MORNING",
 		"feed_type":   "DRY_FODDER",
 		"quantity_kg": "5.000",
 	})
-	if duplicateStatus != http.StatusConflict {
-		t.Fatalf("duplicate feed status = %d body = %s", duplicateStatus, duplicateBody)
+	if resubmitStatus != http.StatusCreated {
+		t.Fatalf("same-day feed resubmit status = %d body = %s", resubmitStatus, resubmitBody)
+	}
+	var resubmitted struct {
+		Data struct {
+			QuantityKg string `json:"quantity_kg"`
+			Version    int    `json:"version"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(resubmitBody), &resubmitted); err != nil {
+		t.Fatal(err)
+	}
+	if resubmitted.Data.QuantityKg != "5.000" || resubmitted.Data.Version < 2 {
+		t.Fatalf("expected same-day feed update: %s", resubmitBody)
 	}
 
 	concentrateStatus, concentrateBody := postJSONBody(t, server.URL+"/api/v1/feed-entries", operatorToken, map[string]any{

@@ -48,5 +48,26 @@ services:
       - ./tmp/jwt/private.pem:/run/secrets/jwt_private:ro
     restart: unless-stopped
 
+  # One-shot demo data: docker compose --profile seed run --rm seed
+  seed:
+    profiles: ["seed"]
+    image: golang:1.27.5-alpine
+    container_name: dairy-seed
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /src
+    volumes:
+      - .:/src
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: dairy_management
+      DB_USER: dfms
+      DB_PASSWORD: dfms-local
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - apk add --no-cache postgresql-client && ./scripts/seed.sh
+
 volumes:
   dairy-postgres-data:
