@@ -4,9 +4,11 @@
 
 ```bash
 cd sri-renuka-dairy-api
-make migrate-up   # if needed
-make seed         # users + demo_farm.sql
+make migrate-up   # required on fresh DB (25 migrations)
+make seed         # users + demo_farm.sql + 90-day bulk history
 ```
+
+Docker path: `docker compose exec api /app/migrate up` then `docker compose --profile seed run --rm seed`.
 
 ## Accounts
 

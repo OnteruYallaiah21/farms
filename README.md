@@ -151,7 +151,18 @@ API_BASE_URL=http://127.0.0.1:8081
 
 ---
 
-## Demo sign-in (after `make seed`)
+## Pinned versions (repo)
+
+| Component | Version |
+|-----------|---------|
+| Go | **1.27.5** (`go.work`, API module) |
+| PostgreSQL (Docker) | **16.10-alpine** |
+| Node.js | **20+** |
+| Next.js / React | **16.5.3** / **19.3.1** |
+
+After `git pull`, always run **`docker compose exec api /app/migrate up`** (or `make migrate` on native Postgres) before seeding.
+
+## Demo sign-in (after seed)
 
 | Role | Email | Password |
 |------|--------|----------|

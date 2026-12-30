@@ -158,8 +158,8 @@ function PeriodMetrics({
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {tiles.map((tile) => (
-        <MetricTile key={tile.key} {...tile} />
+      {tiles.map(({ key: tileKey, show: _show, ...tile }) => (
+        <MetricTile key={tileKey} {...tile} />
       ))}
     </div>
   );

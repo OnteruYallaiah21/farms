@@ -1,4 +1,13 @@
-.PHONY: api-setup api-run api-migrate api-seed api-test web-dev web-build web-lint
+.PHONY: setup migrate seed verify api-setup api-run api-migrate api-seed api-test web-dev web-build web-lint
+
+# Friend-friendly shortcuts (API lives in sri-renuka-dairy-api/)
+setup: api-setup
+migrate: api-migrate
+seed: api-seed
+
+verify:
+	$(MAKE) -C sri-renuka-dairy-api test-integration
+	$(MAKE) -C sri-renuka-dairy-web test
 
 api-setup:
 	$(MAKE) -C sri-renuka-dairy-api setup

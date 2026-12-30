@@ -125,27 +125,29 @@ func main() {
 						litres *= 0.85
 					}
 					fat := 6.2 + float64(seed%60)/10.0
+					tempC := 38.0 + float64(seed%80)/100.0
 					milkID := bulkID("milk", a.id, farmDate.Format("2006-01-02"), session)
 					_, err = tx.Exec(ctx, `
 						INSERT INTO milk_entries (
-							id, farm_id, animal_id, farm_date, session, quantity_litres, fat_percent,
+							id, farm_id, animal_id, farm_date, session, quantity_litres, fat_percent, temperature_c,
 							feed_name, feed_qty_kg, status, started_by, milking_started_at,
 							submitted_by, submitted_at, collected_at, created_at, version
 						) VALUES (
-							$1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7,
-							'Bulk seed ration', $8, 'SUBMITTED', $9::uuid, $10,
-							$9::uuid, $10, $10, NOW(), 1
+							$1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8,
+							'Bulk seed ration', $9, 'SUBMITTED', $10::uuid, $11,
+							$10::uuid, $11, $11, NOW(), 1
 						)
 						ON CONFLICT (farm_id, animal_id, farm_date, session) DO UPDATE SET
 							quantity_litres = EXCLUDED.quantity_litres,
 							fat_percent = EXCLUDED.fat_percent,
+							temperature_c = EXCLUDED.temperature_c,
 							feed_name = EXCLUDED.feed_name,
 							feed_qty_kg = EXCLUDED.feed_qty_kg,
 							status = EXCLUDED.status,
 							submitted_by = EXCLUDED.submitted_by,
 							submitted_at = EXCLUDED.submitted_at,
 							collected_at = EXCLUDED.collected_at
-					`, milkID, farmID, a.id, farmDate, session, litres, fat, 1.0+float64(seed%80)/100.0, operatorID, slot)
+					`, milkID, farmID, a.id, farmDate, session, litres, fat, tempC, 1.0+float64(seed%80)/100.0, operatorID, slot)
 					if err != nil {
 						fail(err)
 					}

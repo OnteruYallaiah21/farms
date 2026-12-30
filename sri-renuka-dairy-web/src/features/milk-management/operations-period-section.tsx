@@ -52,22 +52,27 @@ export function OperationsPeriodSection({
     }
   }, [farmDate]);
 
-  const yieldQuery = useQuery({
-    queryKey: ["reports", kind === "milk" ? "milk-yield" : "feed-yield", period, anchor],
-    enabled: Boolean(anchor),
-    queryFn: () => {
-      const path =
-        kind === "milk"
-          ? `reports/milk-yield?period=${period}&date=${encodeURIComponent(anchor)}`
-          : `reports/feed-yield?period=${period}&date=${encodeURIComponent(anchor)}`;
-      return kind === "milk"
-        ? clientRequest<MilkYieldReport>(backendPath(path))
-        : clientRequest<FeedYieldReport>(backendPath(path));
-    },
+  const milkYieldQuery = useQuery({
+    queryKey: ["reports", "milk-yield", period, anchor],
+    enabled: kind === "milk" && Boolean(anchor),
+    queryFn: () =>
+      clientRequest<MilkYieldReport>(
+        backendPath(`reports/milk-yield?period=${period}&date=${encodeURIComponent(anchor)}`),
+      ),
   });
 
-  const milkData = kind === "milk" ? (yieldQuery.data?.data as MilkYieldReport | undefined) : undefined;
-  const feedData = kind === "feed" ? (yieldQuery.data?.data as FeedYieldReport | undefined) : undefined;
+  const feedYieldQuery = useQuery({
+    queryKey: ["reports", "feed-yield", period, anchor],
+    enabled: kind === "feed" && Boolean(anchor),
+    queryFn: () =>
+      clientRequest<FeedYieldReport>(
+        backendPath(`reports/feed-yield?period=${period}&date=${encodeURIComponent(anchor)}`),
+      ),
+  });
+
+  const yieldQuery = kind === "milk" ? milkYieldQuery : feedYieldQuery;
+  const milkData = milkYieldQuery.data?.data;
+  const feedData = feedYieldQuery.data?.data;
   const rangeStart = milkData?.range_start ?? feedData?.range_start;
   const rangeEnd = milkData?.range_end ?? feedData?.range_end;
   const anchorDate = milkData?.anchor_date ?? feedData?.anchor_date;

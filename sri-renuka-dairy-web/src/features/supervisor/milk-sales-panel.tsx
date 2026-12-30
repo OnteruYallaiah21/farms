@@ -198,7 +198,7 @@ export function MilkSalesPanel() {
     return <LoadingPanel message="Loading buyers and today's sales…" />;
   }
   if (customers.isError || sales.isError) {
-    return <ErrorPanel message="Could not load milk sales data." />;
+    return <ErrorPanel title="Milk sales unavailable" message="Could not load milk sales data." />;
   }
 
   const todaySales = sales.data?.data ?? [];
@@ -311,7 +311,7 @@ export function MilkSalesPanel() {
             {editingId ? "Update sale" : "Save sale"}
           </ActionButton>
           {editingId ? (
-            <ActionButton variant="secondary" onClick={resetForm}>
+            <ActionButton className="btn btn-secondary" onClick={resetForm}>
               Cancel edit
             </ActionButton>
           ) : null}
