@@ -1,0 +1,312 @@
+
+GenericRecord:
+  type: object
+  required: [id]
+  properties:
+    id:
+      type: string
+      format: uuid
+    status:
+      type: string
+    version:
+      type: integer
+GenericWriteRequest:
+  type: object
+  additionalProperties: true
+GenericResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      $ref: '#/GenericRecord'
+    request_id:
+      type: string
+GenericListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/GenericRecord'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+SettingsVersionRequest:
+  type: object
+  required: [effective_at, payload]
+  properties:
+    effective_at:
+      type: string
+      format: date-time
+    payload:
+      type: object
+      additionalProperties: true
+HealthHoldRequest:
+  type: object
+  required: [animal_id, reason, started_at]
+  properties:
+    animal_id:
+      type: string
+      format: uuid
+    reason:
+      type: string
+    started_at:
+      type: string
+      format: date-time
+ReleaseHoldRequest:
+  type: object
+  required: [evidence, released_at]
+  properties:
+    evidence:
+      type: string
+    released_at:
+      type: string
+      format: date-time
+TreatmentRequest:
+  type: object
+  required: [animal_id, medicine, dose, unit, administered_at]
+  properties:
+    animal_id:
+      type: string
+      format: uuid
+    medicine:
+      type: string
+    dose:
+      $ref: './money.yaml#/Quantity'
+    unit:
+      type: string
+    administered_at:
+      type: string
+      format: date-time
+    withdrawal_until:
+      type: string
+      format: date-time
+StockMovementRequest:
+  type: object
+  required: [item_id, kind, quantity, unit]
+  properties:
+    item_id:
+      type: string
+      format: uuid
+    lot_id:
+      type: string
+      format: uuid
+    kind:
+      type: string
+      enum: [RECEIVE, COUNT, ADJUST, ISSUE]
+    quantity:
+      $ref: './money.yaml#/Quantity'
+    unit:
+      type: string
+StockItem:
+  type: object
+  required: [id, name, quantity, unit]
+  properties:
+    id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    quantity:
+      $ref: './money.yaml#/Quantity'
+    unit:
+      type: string
+    expiry:
+      type: string
+      format: date
+      nullable: true
+StockListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/StockItem'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+CreateBuyerRequest:
+  type: object
+  required: [name, kind]
+  properties:
+    name:
+      type: string
+    kind:
+      type: string
+      enum: [HOUSEHOLD, DAIRY, COLLECTION_CENTRE]
+CreateSaleRequest:
+  type: object
+  required: [buyer_id, batch_id, quantity, unit, farm_date]
+  properties:
+    buyer_id:
+      type: string
+      format: uuid
+    batch_id:
+      type: string
+      format: uuid
+    quantity:
+      $ref: './money.yaml#/Quantity'
+    unit:
+      type: string
+    farm_date:
+      type: string
+      format: date
+    deductions:
+      $ref: './money.yaml#/Money'
+CreateReceiptRequest:
+  type: object
+  required: [sale_id, amount_inr, method, received_at]
+  properties:
+    sale_id:
+      type: string
+      format: uuid
+    amount_inr:
+      $ref: './money.yaml#/Money'
+    method:
+      type: string
+      enum: [CASH, UPI, BANK]
+    reference:
+      type: string
+    received_at:
+      type: string
+      format: date-time
+CreatePaymentRequest:
+  type: object
+  required: [amount_inr, method, paid_at]
+  properties:
+    bill_id:
+      type: string
+      format: uuid
+    amount_inr:
+      $ref: './money.yaml#/Money'
+    method:
+      type: string
+      enum: [CASH, UPI, BANK]
+    reference:
+      type: string
+    paid_at:
+      type: string
+      format: date-time
+PartnerMovementRequest:
+  type: object
+  required: [partner_id, kind, amount_inr, effective_at]
+  properties:
+    partner_id:
+      type: string
+      format: uuid
+    kind:
+      type: string
+      enum: [CONTRIBUTION, LOAN, WITHDRAWAL, DISTRIBUTION]
+    amount_inr:
+      $ref: './money.yaml#/Money'
+    effective_at:
+      type: string
+      format: date
+CorrectionRequest:
+  type: object
+  required: [record_type, record_id, reason]
+  properties:
+    record_type:
+      type: string
+    record_id:
+      type: string
+      format: uuid
+    proposed_value:
+      type: object
+      additionalProperties: true
+    reason:
+      type: string
+CorrectionDecisionRequest:
+  type: object
+  required: [decision, reason, expected_version]
+  properties:
+    decision:
+      type: string
+      enum: [approve, reject]
+    reason:
+      type: string
+      minLength: 1
+    expected_version:
+      type: integer
+DayCloseRequest:
+  type: object
+  required: [farm_date]
+  properties:
+    farm_date:
+      type: string
+      format: date
+    notes:
+      type: string
+AnimalChangeRequest:
+  type: object
+  required: [kind, reason]
+  properties:
+    animal_id:
+      type: string
+      format: uuid
+    kind:
+      type: string
+      enum: [BIRTH, CORRECTION, EXIT]
+    proposed_value:
+      type: object
+      additionalProperties: true
+    reason:
+      type: string
+    requested_by:
+      $ref: './common.yaml#/Actor'
+    decided_by:
+      $ref: './common.yaml#/Actor'
+    status:
+      type: string
+    decision_comment:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+AnimalChangeDecisionRequest:
+  type: object
+  required: [decision, comment, expected_version]
+  properties:
+    decision:
+      type: string
+      enum: [approve, reject]
+    comment:
+      type: string
+    expected_version:
+      type: integer
+SupplyNeedRequest:
+  type: object
+  required: [item_name, quantity, unit]
+  properties:
+    item_name:
+      type: string
+    quantity:
+      $ref: './money.yaml#/Quantity'
+    unit:
+      type: string
+    needed_by:
+      type: string
+      format: date
+ReportResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: object
+      additionalProperties: true
+    request_id:
+      type: string

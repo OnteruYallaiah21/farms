@@ -1,0 +1,101 @@
+Farm:
+  type: object
+  required: [id, name, code, timezone, status, created_at, version]
+  properties:
+    id:
+      type: string
+      format: uuid
+      example: 11111111-1111-1111-1111-111111111111
+    name:
+      type: string
+      example: Sri Renuka Dairy
+    code:
+      type: string
+      example: SRD
+    timezone:
+      type: string
+      example: Asia/Kolkata
+    status:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+      example: ACTIVE
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+      nullable: true
+    version:
+      type: integer
+      example: 1
+CreateFarmRequest:
+  type: object
+  required: [name, code]
+  properties:
+    name:
+      type: string
+      minLength: 2
+      maxLength: 200
+      example: Sri Renuka Dairy
+    code:
+      type: string
+      minLength: 2
+      maxLength: 50
+      example: SRD
+    timezone:
+      type: string
+      maxLength: 64
+      example: Asia/Kolkata
+      description: Optional. Defaults to the business timezone when omitted.
+UpdateFarmRequest:
+  type: object
+  required: [version]
+  properties:
+    name:
+      type: string
+      minLength: 2
+      maxLength: 200
+      example: Sri Renuka Dairy Farm
+    timezone:
+      type: string
+      maxLength: 64
+      example: Asia/Kolkata
+    status:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+      example: ACTIVE
+    version:
+      type: integer
+      minimum: 1
+      example: 1
+      description: Optimistic lock version from the current farm record.
+FarmResponse:
+  type: object
+  required: [success, request_id]
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Farm retrieved
+    data:
+      $ref: '#/Farm'
+    request_id:
+      type: string
+FarmListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+      example: true
+    data:
+      type: array
+      items:
+        $ref: '#/Farm'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string

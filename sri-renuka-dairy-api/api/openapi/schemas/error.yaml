@@ -1,0 +1,97 @@
+ErrorResponse:
+  type: object
+  required: [success, error, request_id]
+  properties:
+    success:
+      type: boolean
+      example: false
+    error:
+      $ref: '#/ErrorDetail'
+    request_id:
+      type: string
+      example: 7f3c1a2e-4b90-4d11-9c8a-1e2f3a4b5c6d
+ErrorDetail:
+  type: object
+  required: [code, message]
+  properties:
+    code:
+      type: string
+      example: INVALID_CREDENTIALS
+    message:
+      type: string
+      example: Invalid username or password
+    details:
+      type: array
+      items:
+        $ref: '#/FieldError'
+FieldError:
+  type: object
+  required: [field, message]
+  properties:
+    field:
+      type: string
+      example: username
+    message:
+      type: string
+      example: is required
+UnauthorizedError:
+  type: object
+  required: [success, error, request_id]
+  properties:
+    success:
+      type: boolean
+      example: false
+    error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: UNAUTHENTICATED
+        message:
+          type: string
+          example: Authentication required
+    request_id:
+      type: string
+ForbiddenError:
+  type: object
+  required: [success, error, request_id]
+  properties:
+    success:
+      type: boolean
+      example: false
+    error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: PERMISSION_DENIED
+        message:
+          type: string
+          example: Permission denied
+    request_id:
+      type: string
+ValidationError:
+  type: object
+  required: [success, error, request_id]
+  properties:
+    success:
+      type: boolean
+      example: false
+    error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: VALIDATION_FAILED
+        message:
+          type: string
+          example: Request validation failed
+        details:
+          type: array
+          items:
+            $ref: '#/FieldError'
+    request_id:
+      type: string

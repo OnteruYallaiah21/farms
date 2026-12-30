@@ -1,0 +1,17 @@
+
+Money:
+  type: string
+  description: Decimal rupee amount with two places. Never a binary float.
+  example: "120000.00"
+Quantity:
+  type: string
+  description: Decimal quantity with up to three places.
+  example: "6.500"
+FarmDate:
+  type: string
+  format: date
+  example: "2027-01-01"
+OccurredAt:
+  type: string
+  format: date-time
+  example: "2027-01-01T05:12:00+05:30"

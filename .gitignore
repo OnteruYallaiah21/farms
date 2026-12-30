@@ -1,0 +1,33 @@
+# Local secrets and generated TLS material
+.env
+.env.*
+!.env.example
+deployments/local/certs/
+
+# Go
+bin/
+dist/
+*.exe
+*.test
+coverage.out
+vendor/
+
+# Node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+npm-debug.log*
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Runtime data
+tmp/
+*.log
+frontend/web/.data/
+.tools/
+scripts/report_visuals/.venv/

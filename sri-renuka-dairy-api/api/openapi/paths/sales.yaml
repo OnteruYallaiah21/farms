@@ -1,0 +1,251 @@
+buyers:
+  get:
+    tags: [Sales]
+    operationId: listBuyers
+    summary: List buyers
+    description: |
+      List buyers.
+
+      Authentication: Bearer JWT required.
+      Permission: `sales.create`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Sales]
+    operationId: createBuyer
+    summary: Create a buyer
+    description: |
+      Create a buyer.
+
+      Authentication: Bearer JWT required.
+      Permission: `sales.create`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/CreateBuyerRequest'
+    responses:
+      '201':
+        description: Buyer created
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+sales:
+  get:
+    tags: [Sales]
+    operationId: listSales
+    summary: List daily milk sales
+    description: |
+      List daily milk sales.
+
+      Authentication: Bearer JWT required.
+      Permission: `sales.create`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+      - name: farm_date
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Sales]
+    operationId: createSale
+    summary: Record a milk sale
+    description: |
+      Record a milk sale.
+
+      Authentication: Bearer JWT required.
+      Permission: `sales.create`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/CreateSaleRequest'
+    responses:
+      '201':
+        description: Sale recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+receipts:
+  post:
+    tags: [Sales]
+    operationId: createReceipt
+    summary: Record a verified receipt
+    description: |
+      Record a verified receipt.
+
+      Authentication: Bearer JWT required.
+      Permission: `payments.create`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/CreateReceiptRequest'
+    responses:
+      '201':
+        description: Receipt recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+balances:
+  get:
+    tags: [Sales]
+    operationId: listBalances
+    summary: Show buyer and supplier dues
+    description: |
+      Show buyer and supplier dues.
+
+      Authentication: Bearer JWT required.
+      Permission: `reports.read`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+payments:
+  post:
+    tags: [Payments]
+    operationId: createOperatingPayment
+    summary: Record an operating payment
+    description: |
+      Record an operating payment.
+
+      Authentication: Bearer JWT required.
+      Permission: `payments.create`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/CreatePaymentRequest'
+    responses:
+      '201':
+        description: Payment recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

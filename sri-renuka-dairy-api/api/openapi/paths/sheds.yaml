@@ -1,0 +1,62 @@
+collection:
+  get:
+    tags: [Sheds]
+    operationId: listSheds
+    summary: List sheds and pens
+    description: |
+      List sheds and pens.
+
+      Authentication: Bearer JWT required.
+      Permission: `sheds.read`.
+      Roles: ADMIN, OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/ShedListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Sheds]
+    operationId: createShed
+    summary: Create a shed or pen
+    description: |
+      Create a shed or pen.
+
+      Authentication: Bearer JWT required.
+      Permission: `sheds.manage`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/CreateShedRequest'
+    responses:
+      '201':
+        description: Shed created
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/ShedResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

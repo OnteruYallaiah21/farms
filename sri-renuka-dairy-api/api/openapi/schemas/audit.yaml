@@ -1,0 +1,58 @@
+AuditLog:
+  type: object
+  required: [id, module, action, resource_type, created_at]
+  properties:
+    id:
+      type: string
+      format: uuid
+    farm_id:
+      type: string
+      format: uuid
+      nullable: true
+    user_id:
+      type: string
+      format: uuid
+      nullable: true
+    module:
+      type: string
+      example: farms
+    action:
+      type: string
+      example: create
+    resource_type:
+      type: string
+      example: farm
+    resource_id:
+      type: string
+      format: uuid
+      nullable: true
+    previous_values:
+      type: object
+      additionalProperties: true
+    updated_values:
+      type: object
+      additionalProperties: true
+    reason:
+      type: string
+      nullable: true
+    request_id:
+      type: string
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+AuditLogListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+      example: true
+    data:
+      type: array
+      items:
+        $ref: '#/AuditLog'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string

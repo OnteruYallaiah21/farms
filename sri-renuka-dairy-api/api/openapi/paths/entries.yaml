@@ -1,0 +1,83 @@
+item:
+  patch:
+    tags: [Entries]
+    operationId: updateEntry
+    summary: Revise own draft or returned entry
+    description: |
+      Revise own draft or returned entry.
+
+      Authentication: Bearer JWT required.
+      Permission: `entries.create`.
+      Roles: OPERATOR, original WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/UpdateEntryRequest'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/DailyEntryResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+submit:
+  post:
+    tags: [Entries]
+    operationId: submitEntry
+    summary: Validate and lock the current revision
+    description: |
+      Validate and lock the current revision.
+
+      Authentication: Bearer JWT required.
+      Permission: `entries.create`.
+      Roles: OPERATOR, original WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/DailyEntryResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

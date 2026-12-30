@@ -1,0 +1,324 @@
+collection:
+  get:
+    tags: [Bills]
+    operationId: listBills
+    summary: List operating bills
+    description: |
+      List operating bills.
+
+      Authentication: Bearer JWT required.
+      Permission: `expenses.create` or `expenses.approve`.
+      Roles: ADMIN, OPERATOR. Any ADMIN can list submitted bills.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: farm_date
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/bills.yaml#/BillListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Bills]
+    operationId: createBill
+    summary: Create an operating bill draft
+    description: |
+      Create an operating bill draft.
+
+      Authentication: Bearer JWT required.
+      Permission: `expenses.create`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/bills.yaml#/CreateBillRequest'
+    responses:
+      '201':
+        description: Bill drafted
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/bills.yaml#/BillResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+item:
+  get:
+    tags: [Bills]
+    operationId: getBill
+    summary: Get authorized bill details
+    description: |
+      Get authorized bill details.
+
+      Authentication: Bearer JWT required.
+      Permission: `expenses.create` or `expenses.approve`.
+      Roles: ADMIN, submitting OPERATOR. Any ADMIN can read a submitted bill.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/bills.yaml#/BillResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+  patch:
+    tags: [Bills]
+    operationId: updateBill
+    summary: Edit own draft or returned bill
+    description: |
+      Edit own draft or returned bill.
+
+      Authentication: Bearer JWT required.
+      Permission: `expenses.create`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/bills.yaml#/UpdateBillRequest'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/bills.yaml#/BillResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+attachments:
+  post:
+    tags: [Bills]
+    operationId: uploadBillAttachment
+    summary: Upload a private bill or receipt
+    description: |
+      Upload a private bill or receipt.
+
+      Authentication: Bearer JWT required.
+      Permission: `expenses.create`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [file]
+            properties:
+              file:
+                type: string
+                format: binary
+              name:
+                type: string
+    responses:
+      '201':
+        description: Attachment stored
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/bills.yaml#/PrivateFileResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+attachment:
+  get:
+    tags: [Bills]
+    operationId: downloadBillAttachment
+    summary: Download a private bill attachment
+    description: |
+      Download a private bill attachment.
+
+      Authentication: Bearer JWT required.
+      Permission: `expenses.create`.
+      Roles: ADMIN, submitting OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+submit:
+  post:
+    tags: [Bills]
+    operationId: submitBill
+    summary: Submit a bill for Admin review
+    description: |
+      Submit a bill for Admin review.
+
+      Authentication: Bearer JWT required.
+      Permission: `expenses.submit`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/bills.yaml#/BillResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+decisions:
+  post:
+    tags: [Bills]
+    operationId: decideBill
+    summary: Approve, return, or reject a bill
+    description: |
+      Approve, return, or reject a bill.
+
+      Authentication: Bearer JWT required.
+      Permission: `expenses.approve`.
+      Roles: ADMIN. Any farm ADMIN can decide a submitted bill.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/bills.yaml#/BillDecisionRequest'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/bills.yaml#/BillDecisionResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

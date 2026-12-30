@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+
+import { displayLabel } from "@/lib/labels";
+import { picklistChoiceLabel, picklistItems } from "@/lib/picklists";
+
+describe("picklists", () => {
+  it("renders English (Telugu) for dropdown options", () => {
+    const murrah = picklistItems("species")[0];
+    expect(picklistChoiceLabel(murrah)).toBe("Buffalo (బర్రు)");
+  });
+
+  it("displayLabel uses bilingual picklists", () => {
+    expect(displayLabel("MORNING")).toBe("Morning (ఉదయం)");
+    expect(displayLabel("FEED")).toBe("Feed (దాణా)");
+    expect(displayLabel("CALF")).toBe("Calf (చిన్న దూడ)");
+    expect(displayLabel("Murrah")).toBe("Murrah (ముర్రా బర్రు)");
+  });
+});

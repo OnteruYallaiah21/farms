@@ -1,0 +1,17 @@
+.git
+.github
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/coverage.out
+**/*_test.go
+deployments/local/certs
+dfms_docs
+tmp
+*.md
+frontend
+backend
+infrastructure
+.tools
+AGENTS.MD

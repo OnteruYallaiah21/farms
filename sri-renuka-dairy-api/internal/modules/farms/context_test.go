@@ -1,0 +1,7 @@
+package farms
+
+import "context"
+
+func nilContext() context.Context {
+	return context.Background()
+}

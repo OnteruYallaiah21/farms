@@ -1,0 +1,80 @@
+entries:
+  get:
+    tags: [Care]
+    operationId: listFeedEntries
+    summary: List animal feeding records
+    description: |
+      List animal feeding records.
+
+      Authentication: Bearer JWT required.
+      Permission: `feed.read`.
+      Roles: ADMIN, OPERATOR, WORKER.
+      Status: live. Lists submitted animal-wise feed type, kilograms, session, and feeding time.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+      - name: animal_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: farm_date
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/FeedEntryListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Care]
+    operationId: createFeedEntry
+    summary: Submit animal feeding
+    description: |
+      Submit animal feeding for one session and feed type.
+
+      Authentication: Bearer JWT required.
+      Permission: `feed.create`.
+      Roles: OPERATOR, WORKER.
+      Status: live. Farm date and feeding time are stamped automatically. Submit locks that animal, session, and feed type.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/FeedEntryRequest'
+    responses:
+      '201':
+        description: Feed entry submitted
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/FeedEntryResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

@@ -1,0 +1,28 @@
+collection:
+  get:
+    tags: [Audit]
+    operationId: listAuditLogs
+    summary: List audit logs for the current farm
+    description: |
+      Returns append-only audit entries for the authenticated user's farm.
+
+      Authentication: Bearer JWT required.
+      Permission: `audit.read`. Admin only.
+
+      Query parameters: `page` default 1, `page_size` default 20, maximum 100.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Audit log list
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/audit.yaml#/AuditLogListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'

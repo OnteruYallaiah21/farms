@@ -1,0 +1,51 @@
+live:
+  get:
+    tags: [Health]
+    operationId: getHealthLive
+    summary: Liveness probe
+    description: |
+      Confirms the API process is running. No authentication required.
+
+      Sample success response:
+      ```json
+      {
+        "success": true,
+        "message": "alive",
+        "data": { "status": "ok" },
+        "request_id": "7f3c1a2e-4b90-4d11-9c8a-1e2f3a4b5c6d"
+      }
+      ```
+    responses:
+      '200':
+        description: Process is running
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/common.yaml#/HealthResponse'
+ready:
+  get:
+    tags: [Health]
+    operationId: getHealthReady
+    summary: Readiness probe
+    description: |
+      Confirms the API can reach PostgreSQL. No authentication required.
+      Returns 503 when the database ping fails.
+    responses:
+      '200':
+        description: Application can reach PostgreSQL
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/common.yaml#/HealthResponse'
+      '503':
+        description: Application is not ready
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/error.yaml#/ErrorResponse'
+            example:
+              success: false
+              error:
+                code: NOT_READY
+                message: Application is not ready
+              request_id: 7f3c1a2e-4b90-4d11-9c8a-1e2f3a4b5c6d

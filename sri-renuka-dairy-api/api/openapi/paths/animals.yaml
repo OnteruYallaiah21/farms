@@ -1,0 +1,490 @@
+collection:
+  get:
+    tags: [Animals]
+    operationId: listAnimals
+    summary: List animals with safe fields only
+    description: |
+      List animals with safe fields only.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.read`.
+      Roles: All.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+      - name: q
+        in: query
+        description: Tag, animal number, or name search
+        schema:
+          type: string
+      - name: shed_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: sex
+        in: query
+        schema:
+          type: string
+          enum: [FEMALE, MALE]
+      - name: species
+        in: query
+        schema:
+          type: string
+          enum: [BUFFALO, CATTLE]
+      - name: milk_eligibility
+        in: query
+        schema:
+          type: string
+          enum: [PENDING, ELIGIBLE, HELD]
+      - name: arrival_date
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/animal.yaml#/AnimalListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Animals]
+    operationId: registerAnimal
+    summary: Register an animal
+    description: |
+      Register an animal. The animal number is assigned automatically as BF-001 for buffalo or CT-001 for cattle and never changes. Animal records are permanent.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.create`.
+      Roles: ADMIN.
+      Status: implemented.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/animal.yaml#/RegisterAnimalRequest'
+    responses:
+      '201':
+        description: Animal registered
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/animal.yaml#/AnimalSummaryResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+item:
+  get:
+    tags: [Animals]
+    operationId: getAnimal
+    summary: Get permitted animal details and timeline
+    description: |
+      Get permitted animal details and timeline.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.read`.
+      Roles: All.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/animal.yaml#/AnimalDetailResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+  patch:
+    tags: [Animals]
+    operationId: updateAnimal
+    summary: Update animal master fields
+    description: |
+      Update animal master fields.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.update`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/animal.yaml#/UpdateAnimalRequest'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/animal.yaml#/AnimalSummaryResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+purchase:
+  get:
+    tags: [Purchases]
+    operationId: getAnimalPurchase
+    summary: Get private acquisition record
+    description: |
+      Get private acquisition record.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.purchase.read`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/animal.yaml#/AnimalPurchaseResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+  patch:
+    tags: [Purchases]
+    operationId: updateAnimalPurchase
+    summary: Correct private acquisition record
+    description: |
+      Correct private acquisition record.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.purchase.write`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/animal.yaml#/UpdatePurchaseRequest'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/animal.yaml#/AnimalPurchaseResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+purchaseFiles:
+  post:
+    tags: [Purchases]
+    operationId: uploadPurchaseFile
+    summary: Upload private acquisition evidence
+    description: |
+      Upload private acquisition evidence.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.purchase.write`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [file]
+            properties:
+              file:
+                type: string
+                format: binary
+              name:
+                type: string
+    responses:
+      '201':
+        description: File stored
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/animal.yaml#/PrivateFileResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+purchaseFile:
+  get:
+    tags: [Purchases]
+    operationId: downloadPurchaseFile
+    summary: Download private acquisition evidence
+    description: |
+      Download private acquisition evidence.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.purchase.read`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+purchasePayments:
+  post:
+    tags: [Purchases]
+    operationId: createPurchasePayment
+    summary: Record private acquisition payment
+    description: |
+      Record private acquisition payment.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.purchase.write`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/animal.yaml#/CreatePurchasePaymentRequest'
+    responses:
+      '201':
+        description: Payment recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/animal.yaml#/PurchasePaymentResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+history:
+  get:
+    tags: [Animals]
+    operationId: getAnimalHistory
+    summary: Get Animal 360 history
+    description: |
+      Get the permanent operational history for one animal. Purchase amounts are not included.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.read`.
+      Roles: All.
+      Status: implemented.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/animal.yaml#/AnimalDetailResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+events:
+  post:
+    tags: [Animals]
+    operationId: createAnimalEvent
+    summary: Record an operational animal observation
+    description: |
+      Record an operational animal observation.
+
+      Authentication: Bearer JWT required.
+      Permission: `observations.create`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/ObservationRequest'
+    responses:
+      '201':
+        description: Event recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/ObservationResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+status:
+  post:
+    tags: [Animals]
+    operationId: updateAnimalStatus
+    summary: Mark an animal active, reported, or dead
+    description: |
+      Mark an animal active, reported, or dead.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.update`.
+      Roles: ADMIN.
+      Status: live. Reported and dead animals are not active, so milk and feed cannot be entered.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status, reason, expected_version]
+            properties:
+              status:
+                type: string
+                enum: [ACTIVE, REPORTED, DEAD]
+              reason:
+                type: string
+              expected_version:
+                type: integer
+    responses:
+      '200':
+        description: Animal status saved
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

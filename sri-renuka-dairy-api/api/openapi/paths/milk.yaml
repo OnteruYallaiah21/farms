@@ -1,0 +1,269 @@
+entries:
+  get:
+    tags: [Milk]
+    operationId: listMilkEntries
+    summary: List milk entries in scope
+    description: |
+      List milk entries in scope.
+
+      Authentication: Bearer JWT required.
+      Permission: `milk.read`.
+      Roles: ADMIN, OPERATOR, WORKER.
+      Status: live. Lists started and submitted buffalo-wise milk and fat records. Date and times are stamped by the farm.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+      - name: animal_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: farm_date
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/MilkEntryListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Milk]
+    operationId: createMilkEntry
+    summary: Submit a measured milk amount
+    description: |
+      Submit a measured milk amount with fat for one animal session.
+
+      Authentication: Bearer JWT required.
+      Permission: `milk.create`.
+      Roles: OPERATOR, WORKER.
+      Status: live. Farm date and collection time are stamped automatically. Submit locks the buffalo session. A later edit is rejected.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/MilkEntryRequest'
+    responses:
+      '201':
+        description: Milk entry submitted
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/MilkEntryResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+starts:
+  post:
+    tags: [Milk]
+    operationId: startMilkEntry
+    summary: Start milking for one animal session
+    description: |
+      Start milking for one animal session.
+
+      Authentication: Bearer JWT required.
+      Permission: `milk.create`.
+      Roles: OPERATOR, WORKER.
+      Status: live. Farm date and milking start time are stamped automatically.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/MilkStartRequest'
+    responses:
+      '201':
+        description: Milking started
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/MilkEntryResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+batches:
+  get:
+    tags: [Milk]
+    operationId: listMilkBatches
+    summary: List milk batches
+    description: |
+      List milk batches.
+
+      Authentication: Bearer JWT required.
+      Permission: `milk.read`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Milk]
+    operationId: createMilkBatch
+    summary: Allocate verified entries to a batch
+    description: |
+      Allocate verified entries to a batch.
+
+      Authentication: Bearer JWT required.
+      Permission: `milk.verify`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/GenericWriteRequest'
+    responses:
+      '201':
+        description: Batch created
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+quality:
+  post:
+    tags: [Milk]
+    operationId: createQualityTest
+    summary: Record a milk quality test
+    description: |
+      Record a milk quality test.
+
+      Authentication: Bearer JWT required.
+      Permission: `milk.create`.
+      Roles: OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/GenericWriteRequest'
+    responses:
+      '201':
+        description: Test recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+movements:
+  post:
+    tags: [Milk]
+    operationId: createMilkMovement
+    summary: Post dispatch, calf use, return, hold, or loss
+    description: |
+      Post dispatch, calf use, return, hold, or loss.
+
+      Authentication: Bearer JWT required.
+      Permission: `milk.verify`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/GenericWriteRequest'
+    responses:
+      '201':
+        description: Movement posted
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

@@ -1,0 +1,98 @@
+collection:
+  get:
+    tags: [Shifts]
+    operationId: listShifts
+    summary: List shifts
+    description: |
+      List shifts.
+
+      Authentication: Bearer JWT required.
+      Permission: `shifts.manage`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+      - name: farm_date
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/ShiftListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Shifts]
+    operationId: createShift
+    summary: Create a dated shift and assignments
+    description: |
+      Create a dated shift and assignments.
+
+      Authentication: Bearer JWT required.
+      Permission: `shifts.manage`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/CreateShiftRequest'
+    responses:
+      '201':
+        description: Shift created
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/ShiftResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+item:
+  get:
+    tags: [Shifts]
+    operationId: getShift
+    summary: Get shift detail
+    description: |
+      Get shift detail.
+
+      Authentication: Bearer JWT required.
+      Permission: `shifts.manage`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/ShiftResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'

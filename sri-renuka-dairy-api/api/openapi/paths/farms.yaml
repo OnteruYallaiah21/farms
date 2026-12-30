@@ -1,0 +1,155 @@
+collection:
+  get:
+    tags: [Farms]
+    operationId: listFarms
+    summary: List farms for the authenticated user
+    description: |
+      Returns farms the authenticated user can access.
+
+      Authentication: Bearer JWT required.
+      Permission: `farms.read`. Available to ADMIN, OPERATOR, and WORKER.
+
+      Query parameters: `page` default 1, `page_size` default 20, maximum 100.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Farm list
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/farm.yaml#/FarmListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Farms]
+    operationId: createFarm
+    summary: Create a farm
+    description: |
+      Creates a farm. Admin only.
+
+      Authentication: Bearer JWT required.
+      Permission: `farms.manage`.
+
+      Required fields: `name`, `code`.
+      Optional fields: `timezone`.
+      Validation: name 2-200 characters, code 2-50 characters, timezone up to 64 characters.
+
+      Sample request:
+      ```json
+      { "name": "Sri Renuka Dairy", "code": "SRD", "timezone": "Asia/Kolkata" }
+      ```
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/farm.yaml#/CreateFarmRequest'
+    responses:
+      '201':
+        description: Farm created
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/farm.yaml#/FarmResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+item:
+  get:
+    tags: [Farms]
+    operationId: getFarm
+    summary: Get a farm by id
+    description: |
+      Returns one farm the authenticated user can access.
+
+      Authentication: Bearer JWT required.
+      Permission: `farms.read`.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    responses:
+      '200':
+        description: Farm retrieved
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/farm.yaml#/FarmResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+  patch:
+    tags: [Farms]
+    operationId: updateFarm
+    summary: Update a farm
+    description: |
+      Updates a farm. Admin only. Uses optimistic locking.
+
+      Authentication: Bearer JWT required.
+      Permission: `farms.manage`.
+
+      Required fields: `version`.
+      Optional fields: `name`, `timezone`, `status`.
+      Status values: `ACTIVE`, `INACTIVE`.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/farm.yaml#/UpdateFarmRequest'
+    responses:
+      '200':
+        description: Farm updated
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/farm.yaml#/FarmResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

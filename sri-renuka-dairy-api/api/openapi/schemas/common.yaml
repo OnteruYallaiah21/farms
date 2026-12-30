@@ -1,0 +1,75 @@
+Pagination:
+  type: object
+  required: [page, page_size, total_records, total_pages]
+  properties:
+    page:
+      type: integer
+      example: 1
+    page_size:
+      type: integer
+      example: 20
+    total_records:
+      type: integer
+      example: 1
+    total_pages:
+      type: integer
+      example: 1
+HealthStatus:
+  type: object
+  required: [status]
+  properties:
+    status:
+      type: string
+      example: ok
+HealthResponse:
+  type: object
+  required: [success, request_id]
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: alive
+    data:
+      $ref: '#/HealthStatus'
+    request_id:
+      type: string
+      example: 7f3c1a2e-4b90-4d11-9c8a-1e2f3a4b5c6d
+Actor:
+  type: object
+  required: [id, display_name, username]
+  properties:
+    id:
+      type: string
+      format: uuid
+    display_name:
+      type: string
+      example: Dairy staff
+    username:
+      type: string
+      example: worker
+    role:
+      type: string
+      example: WORKER
+LogoutResult:
+  type: object
+  required: [revoked]
+  properties:
+    revoked:
+      type: boolean
+      example: true
+LogoutResponse:
+  type: object
+  required: [success, request_id]
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Logout successful
+    data:
+      $ref: '#/LogoutResult'
+    request_id:
+      type: string

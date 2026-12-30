@@ -1,0 +1,491 @@
+partnerMovements:
+  post:
+    tags: [Partners]
+    operationId: createPartnerMovement
+    summary: Request a partner money movement
+    description: |
+      Request a partner money movement.
+
+      Authentication: Bearer JWT required.
+      Permission: `partners.manage`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/PartnerMovementRequest'
+    responses:
+      '201':
+        description: Movement requested
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+partnerStatements:
+  get:
+    tags: [Partners]
+    operationId: listPartnerStatements
+    summary: Show verified partner balances
+    description: |
+      Show verified partner balances.
+
+      Authentication: Bearer JWT required.
+      Permission: `partners.manage`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+corrections:
+  get:
+    tags: [Corrections]
+    operationId: listCorrections
+    summary: List correction requests
+    description: |
+      List correction requests.
+
+      Authentication: Bearer JWT required.
+      Permission: `corrections.request`.
+      Roles: All.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Corrections]
+    operationId: createCorrection
+    summary: Request a daily correction
+    description: |
+      Request a daily correction.
+
+      Authentication: Bearer JWT required.
+      Permission: `corrections.request`.
+      Roles: All.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/CorrectionRequest'
+    responses:
+      '201':
+        description: Correction requested
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+correctionDecisions:
+  post:
+    tags: [Corrections]
+    operationId: decideCorrection
+    summary: Approve or reject a daily correction
+    description: |
+      Approve or reject a daily correction.
+
+      Authentication: Bearer JWT required.
+      Permission: `corrections.approve`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/CorrectionDecisionRequest'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+dayCloses:
+  get:
+    tags: [Reports]
+    operationId: listDayCloses
+    summary: List day-close snapshots
+    description: |
+      List day-close snapshots.
+
+      Authentication: Bearer JWT required.
+      Permission: `day_close.prepare`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Reports]
+    operationId: createDayClose
+    summary: Lock a farm date and write the close snapshot
+    description: |
+      Lock a farm date and write the close snapshot.
+
+      Authentication: Bearer JWT required.
+      Permission: `day_close.prepare`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/DayCloseRequest'
+    responses:
+      '201':
+        description: Day closed
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+settings:
+  get:
+    tags: [Settings]
+    operationId: getSettings
+    summary: Get current approved settings
+    description: |
+      Get current approved settings.
+
+      Authentication: Bearer JWT required.
+      Permission: `settings.manage`.
+      Roles: ADMIN, OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+settingsVersions:
+  post:
+    tags: [Settings]
+    operationId: publishSettings
+    summary: Publish approved limits and rates
+    description: |
+      Publish approved limits and rates.
+
+      Authentication: Bearer JWT required.
+      Permission: `settings.manage`.
+      Roles: ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/SettingsVersionRequest'
+    responses:
+      '201':
+        description: Settings published
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+animalChanges:
+  get:
+    tags: [Animals]
+    operationId: listAnimalChangeRequests
+    summary: List animal change requests
+    description: |
+      List animal change requests.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.read`.
+      Roles: ADMIN, OPERATOR.
+      Status: live.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Animals]
+    operationId: createAnimalChangeRequest
+    summary: Request a master correction
+    description: |
+      Request a master correction for animal details.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.read`.
+      Roles: OPERATOR.
+      Status: live.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/AnimalChangeRequest'
+    responses:
+      '201':
+        description: Request created
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+animalChangeItem:
+  get:
+    tags: [Animals]
+    operationId: getAnimalChangeRequest
+    summary: Get an animal change request
+    description: |
+      Get an animal change request.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.read`.
+      Roles: ADMIN, OPERATOR.
+      Status: live.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+animalChangeDecisions:
+  post:
+    tags: [Animals]
+    operationId: decideAnimalChangeRequest
+    summary: Approve or reject an animal correction
+    description: |
+      Approve or reject an animal correction.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.update`.
+      Roles: ADMIN.
+      Status: live.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/AnimalChangeDecisionRequest'
+    responses:
+      '200':
+        description: Decision saved
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+supplyNeeds:
+  get:
+    tags: [Supply]
+    operationId: listSupplyNeeds
+    summary: List supply needs
+    description: |
+      List supply needs.
+
+      Authentication: Bearer JWT required.
+      Permission: `supply.request`.
+      Roles: OPERATOR, ADMIN, submitting WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Supply]
+    operationId: createSupplyNeed
+    summary: Request a supply quantity
+    description: |
+      Request a supply quantity.
+
+      Authentication: Bearer JWT required.
+      Permission: `supply.request`.
+      Roles: WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/SupplyNeedRequest'
+    responses:
+      '201':
+        description: Need reported
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

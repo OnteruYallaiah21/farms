@@ -1,0 +1,71 @@
+collection:
+  get:
+    tags: [Stock]
+    operationId: listStock
+    summary: List available stock
+    description: |
+      List available stock.
+
+      Authentication: Bearer JWT required.
+      Permission: `stock.read`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/StockListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+movements:
+  post:
+    tags: [Stock]
+    operationId: createStockMovement
+    summary: Receive, count, or request a stock adjustment
+    description: |
+      Receive, count, or request a stock adjustment.
+
+      Authentication: Bearer JWT required.
+      Permission: `stock.write`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/StockMovementRequest'
+    responses:
+      '201':
+        description: Movement recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

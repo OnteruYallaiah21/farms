@@ -1,0 +1,338 @@
+
+AnimalSummary:
+  type: object
+  required: [id, animal_no, species, sex, origin, status, version]
+  properties:
+    id:
+      type: string
+      format: uuid
+    animal_no:
+      type: string
+      example: BUF-001
+    ear_tag:
+      type: string
+      nullable: true
+      example: Tag pending
+    name:
+      type: string
+      nullable: true
+      example: Lakshmi
+    species:
+      type: string
+      enum: [BUFFALO, CATTLE]
+    sex:
+      type: string
+      enum: [FEMALE, MALE]
+    breed:
+      type: string
+      example: Murrah
+    life_stage:
+      type: string
+      enum: [CALF, GROWING, ADULT]
+    origin:
+      type: string
+      enum: [PURCHASED, BORN_HERE, OPENING_HERD]
+    shed_id:
+      type: string
+      format: uuid
+    status:
+      type: string
+      enum: [DRAFT, ACTIVE, EXITED]
+    milk_eligibility:
+      type: string
+      enum: [PENDING, ELIGIBLE, HELD]
+    created_by:
+      $ref: './common.yaml#/Actor'
+    created_at:
+      type: string
+      format: date-time
+    version:
+      type: integer
+      example: 1
+AnimalDetail:
+  allOf:
+    - $ref: '#/AnimalSummary'
+    - type: object
+      properties:
+        dob:
+          type: string
+          format: date
+          nullable: true
+        age_months:
+          type: integer
+          nullable: true
+        age_as_of:
+          type: string
+          format: date
+          nullable: true
+        dam_id:
+          type: string
+          format: uuid
+          nullable: true
+        arrival_date:
+          type: string
+          format: date
+        colour:
+          type: string
+          nullable: true
+        marks:
+          type: string
+          nullable: true
+RegisterAnimalRequest:
+  type: object
+  required: [species, sex, life_stage, origin, arrival_date, shed_id]
+  properties:
+    animal_no:
+      type: string
+      description: Ignored. The server assigns BF-001 or CT-001 serials.
+      example: BF-001
+    ear_tag:
+      type: string
+    name:
+      type: string
+    species:
+      type: string
+      enum: [BUFFALO, CATTLE]
+    sex:
+      type: string
+      enum: [FEMALE, MALE]
+    breed:
+      type: string
+    life_stage:
+      type: string
+      enum: [CALF, GROWING, ADULT]
+    dob:
+      type: string
+      format: date
+    age_years:
+      type: integer
+    age_months:
+      type: integer
+    age_as_of:
+      type: string
+      format: date
+    origin:
+      type: string
+      enum: [PURCHASED, BORN_HERE, OPENING_HERD]
+    arrival_date:
+      type: string
+      format: date
+    dam_id:
+      type: string
+      format: uuid
+    shed_id:
+      type: string
+      format: uuid
+    draft:
+      type: boolean
+    purchase:
+      $ref: '#/RegisterPurchaseRequest'
+RegisterPurchaseRequest:
+  type: object
+  required: [purchase_date, seller_name, price_inr]
+  properties:
+    purchase_date:
+      type: string
+      format: date
+    seller_name:
+      type: string
+    seller_village:
+      type: string
+    price_inr:
+      $ref: './money.yaml#/Money'
+    invoice_no:
+      type: string
+    extra_costs:
+      type: array
+      items:
+        $ref: '#/PurchaseCost'
+UpdateAnimalRequest:
+  type: object
+  required: [reason, version]
+  properties:
+    name:
+      type: string
+    ear_tag:
+      type: string
+    breed:
+      type: string
+    shed_id:
+      type: string
+      format: uuid
+    reason:
+      type: string
+      minLength: 3
+    version:
+      type: integer
+      minimum: 1
+PurchaseCost:
+  type: object
+  required: [type, amount_inr]
+  properties:
+    type:
+      type: string
+      enum: [TRANSPORT, COMMISSION, INSPECTION, OTHER]
+    payee:
+      type: string
+    amount_inr:
+      $ref: './money.yaml#/Money'
+AnimalPurchase:
+  type: object
+  required: [id, animal_id, purchase_date, price_inr, version]
+  properties:
+    id:
+      type: string
+      format: uuid
+    animal_id:
+      type: string
+      format: uuid
+    seller_name:
+      type: string
+    purchase_date:
+      type: string
+      format: date
+    price_inr:
+      $ref: './money.yaml#/Money'
+    invoice_no:
+      type: string
+    extra_costs:
+      type: array
+      items:
+        $ref: '#/PurchaseCost'
+    payments:
+      type: array
+      items:
+        $ref: '#/PurchasePayment'
+    version:
+      type: integer
+UpdatePurchaseRequest:
+  type: object
+  required: [reason, version]
+  properties:
+    seller_name:
+      type: string
+    price_inr:
+      $ref: './money.yaml#/Money'
+    invoice_no:
+      type: string
+    reason:
+      type: string
+      minLength: 3
+    version:
+      type: integer
+PurchasePayment:
+  type: object
+  required: [amount_inr, method, paid_at]
+  properties:
+    id:
+      type: string
+      format: uuid
+    payee:
+      type: string
+    amount_inr:
+      $ref: './money.yaml#/Money'
+    method:
+      type: string
+      enum: [CASH, UPI, BANK]
+    reference:
+      type: string
+    paid_at:
+      type: string
+      format: date-time
+CreatePurchasePaymentRequest:
+  type: object
+  required: [amount_inr, method, paid_at]
+  properties:
+    payee:
+      type: string
+    amount_inr:
+      $ref: './money.yaml#/Money'
+    method:
+      type: string
+      enum: [CASH, UPI, BANK]
+    reference:
+      type: string
+    paid_at:
+      type: string
+      format: date-time
+PrivateFile:
+  type: object
+  required: [id, name, media_type, size]
+  properties:
+    id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    media_type:
+      type: string
+    size:
+      type: integer
+AnimalSummaryResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      $ref: '#/AnimalSummary'
+    request_id:
+      type: string
+AnimalDetailResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    message:
+      type: string
+    data:
+      $ref: '#/AnimalDetail'
+    request_id:
+      type: string
+AnimalListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/AnimalSummary'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+AnimalPurchaseResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/AnimalPurchase'
+    request_id:
+      type: string
+PrivateFileResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/PrivateFile'
+    request_id:
+      type: string
+PurchasePaymentResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/PurchasePayment'
+    request_id:
+      type: string

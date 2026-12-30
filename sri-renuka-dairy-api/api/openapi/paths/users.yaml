@@ -1,0 +1,148 @@
+collection:
+  get:
+    tags: [Users]
+    operationId: listUsers
+    summary: List users in the current farm
+    description: |
+      Returns users for the authenticated user's farm.
+
+      Authentication: Bearer JWT required.
+      Permission: `users.manage`. Admin only.
+
+      Query parameters: `page` default 1, `page_size` default 20, maximum 100.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: User list
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/user.yaml#/UserListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Users]
+    operationId: createUser
+    summary: Create a user
+    description: |
+      Creates a user in the current farm. Admin only.
+
+      Authentication: Bearer JWT required.
+      Permission: `users.manage`.
+
+      Required fields: `username`, `password`, `display_name`, `role`.
+      Validation: username 3-100, password 8-72, display name 2-200, role one of ADMIN, OPERATOR, WORKER.
+      Passwords are stored with Argon2id and never returned.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/user.yaml#/CreateUserRequest'
+    responses:
+      '201':
+        description: User created
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/user.yaml#/UserResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+item:
+  get:
+    tags: [Users]
+    operationId: getUser
+    summary: Get a user by id
+    description: |
+      Returns one user. A user can read their own profile. Other users require `users.read` or `users.manage`.
+
+      Authentication: Bearer JWT required.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    responses:
+      '200':
+        description: User retrieved
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/user.yaml#/UserResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+  patch:
+    tags: [Users]
+    operationId: updateUser
+    summary: Update a user
+    description: |
+      Updates a user. Admin only. Uses optimistic locking. Users cannot change their own role.
+
+      Authentication: Bearer JWT required.
+      Permission: `users.manage`.
+
+      Required fields: `version`.
+      Optional fields: `display_name`, `status`, `role`.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/user.yaml#/UpdateUserRequest'
+    responses:
+      '200':
+        description: User updated
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/user.yaml#/UserResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

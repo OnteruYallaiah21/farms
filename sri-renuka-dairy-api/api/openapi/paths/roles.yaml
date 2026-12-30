@@ -1,0 +1,46 @@
+roles:
+  get:
+    tags: [Roles]
+    operationId: listRoles
+    summary: List roles
+    description: |
+      Returns the supported roles: ADMIN, OPERATOR, and WORKER.
+
+      Authentication: Bearer JWT required.
+      Permission: `users.manage`. Admin only.
+    security:
+      - bearerAuth: []
+    responses:
+      '200':
+        description: Role list
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/role.yaml#/RoleListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+permissions:
+  get:
+    tags: [Roles]
+    operationId: listPermissions
+    summary: List permissions
+    description: |
+      Returns the permission catalog used by RBAC.
+
+      Authentication: Bearer JWT required.
+      Permission: `users.manage`. Admin only.
+    security:
+      - bearerAuth: []
+    responses:
+      '200':
+        description: Permission list
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/role.yaml#/PermissionListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'

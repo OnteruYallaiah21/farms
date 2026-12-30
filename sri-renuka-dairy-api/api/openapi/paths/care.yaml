@@ -1,0 +1,386 @@
+observations:
+  get:
+    tags: [Care]
+    operationId: listObservations
+    summary: List observations in scope
+    description: |
+      List observations in scope.
+
+      Authentication: Bearer JWT required.
+      Permission: `animals.read`.
+      Roles: ADMIN, OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+      - name: animal_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: farm_date
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/ObservationListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Care]
+    operationId: createObservation
+    summary: Record temperature, weight, water, or symptoms
+    description: |
+      Record temperature, weight, water, or symptoms.
+
+      Authentication: Bearer JWT required.
+      Permission: `observations.create`.
+      Roles: OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/ObservationRequest'
+    responses:
+      '201':
+        description: Observation recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/ObservationResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+feed:
+  get:
+    tags: [Care]
+    operationId: listFeedEvents
+    summary: List feed events
+    description: |
+      List feed events.
+
+      Authentication: Bearer JWT required.
+      Permission: `feed.create`.
+      Roles: ADMIN, OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/FeedEventListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Care]
+    operationId: createFeedEvent
+    summary: Record feed offered, leftover, and waste
+    description: |
+      Record feed offered, leftover, and waste.
+
+      Authentication: Bearer JWT required.
+      Permission: `feed.create`.
+      Roles: OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/FeedEventRequest'
+    responses:
+      '201':
+        description: Feed event recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/FeedEventResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+water:
+  get:
+    tags: [Care]
+    operationId: listWaterEvents
+    summary: List water events
+    description: |
+      List water events.
+
+      Authentication: Bearer JWT required.
+      Permission: `water.create`.
+      Roles: ADMIN, OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/WaterEventListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Care]
+    operationId: createWaterEvent
+    summary: Record trough or animal water
+    description: |
+      Record trough or animal water.
+
+      Authentication: Bearer JWT required.
+      Permission: `water.create`.
+      Roles: OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/WaterEventRequest'
+    responses:
+      '201':
+        description: Water event recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/WaterEventResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+holds:
+  get:
+    tags: [Care]
+    operationId: listHealthHolds
+    summary: List health holds
+    description: |
+      List health holds.
+
+      Authentication: Bearer JWT required.
+      Permission: `health.create`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Care]
+    operationId: createHealthHold
+    summary: Raise a restriction immediately
+    description: |
+      Raise a restriction immediately.
+
+      Authentication: Bearer JWT required.
+      Permission: `health.create`.
+      Roles: OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/HealthHoldRequest'
+    responses:
+      '201':
+        description: Hold raised
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+holdRelease:
+  post:
+    tags: [Care]
+    operationId: releaseHealthHold
+    summary: Release a hold with evidence
+    description: |
+      Release a hold with evidence.
+
+      Authentication: Bearer JWT required.
+      Permission: `health.release`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/ReleaseHoldRequest'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+treatments:
+  get:
+    tags: [Care]
+    operationId: listTreatments
+    summary: List treatments
+    description: |
+      List treatments.
+
+      Authentication: Bearer JWT required.
+      Permission: `treatments.create`.
+      Roles: OPERATOR, ADMIN.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Care]
+    operationId: createTreatment
+    summary: Record treatment and restriction
+    description: |
+      Record treatment and restriction.
+
+      Authentication: Bearer JWT required.
+      Permission: `treatments.create`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/TreatmentRequest'
+    responses:
+      '201':
+        description: Treatment recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+breeding:
+  post:
+    tags: [Care]
+    operationId: createBreedingEvent
+    summary: Record heat, service, pregnancy, or calving
+    description: |
+      Record heat, service, pregnancy, or calving.
+
+      Authentication: Bearer JWT required.
+      Permission: `health.create`.
+      Roles: OPERATOR.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/later.yaml#/GenericWriteRequest'
+    responses:
+      '201':
+        description: Breeding event recorded
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/later.yaml#/GenericResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

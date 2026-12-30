@@ -1,0 +1,59 @@
+Role:
+  type: object
+  required: [id, name, description]
+  properties:
+    id:
+      type: string
+      format: uuid
+    name:
+      type: string
+      enum: [ADMIN, OPERATOR, WORKER]
+      example: ADMIN
+    description:
+      type: string
+      example: Full farm administration access
+Permission:
+  type: object
+  required: [id, code, description]
+  properties:
+    id:
+      type: string
+      format: uuid
+    code:
+      type: string
+      example: farms.read
+    description:
+      type: string
+      example: Read farm records
+RoleListResponse:
+  type: object
+  required: [success, request_id]
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Roles retrieved
+    data:
+      type: array
+      items:
+        $ref: '#/Role'
+    request_id:
+      type: string
+PermissionListResponse:
+  type: object
+  required: [success, request_id]
+  properties:
+    success:
+      type: boolean
+      example: true
+    message:
+      type: string
+      example: Permissions retrieved
+    data:
+      type: array
+      items:
+        $ref: '#/Permission'
+    request_id:
+      type: string

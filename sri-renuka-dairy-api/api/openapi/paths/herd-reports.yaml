@@ -1,0 +1,107 @@
+collection:
+  get:
+    tags: [Care]
+    operationId: listHerdReports
+    summary: List incident, birth, and death reports
+    description: |
+      List herd reports with attached photo metadata.
+
+      Authentication: Bearer JWT required.
+      Permission: `herd_reports.read`.
+      Roles: ADMIN, OPERATOR, WORKER.
+      Status: live.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+      - name: kind
+        in: query
+        schema:
+          type: string
+          enum: [INCIDENT, BIRTH, DEATH]
+    responses:
+      '200':
+        description: Success
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+  post:
+    tags: [Care]
+    operationId: createHerdReport
+    summary: Submit an incident, birth, or death report with a photo
+    description: |
+      Submit a herd report with a JPG or PNG photo.
+
+      Authentication: Bearer JWT required.
+      Permission: `herd_reports.create`.
+      Roles: OPERATOR, WORKER.
+      Status: live. Incident marks an active animal as reported. Death marks the animal as dead. Reported and dead animals are not active, so milk and feed cannot be entered.
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 120
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [kind, animal_id, notes, image]
+            properties:
+              kind:
+                type: string
+                enum: [INCIDENT, BIRTH, DEATH]
+              animal_id:
+                type: string
+                format: uuid
+              notes:
+                type: string
+              temperature_c:
+                type: string
+                description: Required when kind is INCIDENT (body temperature in °C, 30–45).
+                example: "39.20"
+              image:
+                type: string
+                format: binary
+    responses:
+      '201':
+        description: Report submitted
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+image:
+  get:
+    tags: [Care]
+    operationId: getHerdReportImage
+    summary: Download a herd report photo
+    description: |
+      Download the private photo attached to a herd report.
+
+      Authentication: Bearer JWT required.
+      Permission: `herd_reports.read`.
+      Roles: ADMIN, OPERATOR, WORKER.
+      Status: live.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    responses:
+      '200':
+        description: Image bytes
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'

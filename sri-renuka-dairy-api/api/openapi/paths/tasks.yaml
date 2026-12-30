@@ -1,0 +1,117 @@
+collection:
+  get:
+    tags: [Tasks]
+    operationId: listTasks
+    summary: List scoped due tasks or the shift review queue
+    description: |
+      List scoped due tasks or the shift review queue.
+
+      Authentication: Bearer JWT required.
+      Permission: `tasks.read`.
+      Roles: All.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/Page'
+      - $ref: '../openapi.yaml#/components/parameters/PageSize'
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: farm_date
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/TaskListResponse'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+item:
+  patch:
+    tags: [Tasks]
+    operationId: updateTask
+    summary: Assign or update permitted task fields
+    description: |
+      Assign or update permitted task fields.
+
+      Authentication: Bearer JWT required.
+      Permission: `tasks.update`.
+      Roles: OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/UpdateTaskRequest'
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/TaskResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'
+entries:
+  post:
+    tags: [Entries]
+    operationId: saveTaskEntry
+    summary: Save an assigned daily draft
+    description: |
+      Save an assigned daily draft.
+
+      Authentication: Bearer JWT required.
+      Permission: `entries.create`.
+      Roles: OPERATOR, assigned WORKER.
+      Status: designed. Implementation follows this catalog.
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/ops.yaml#/SaveEntryRequest'
+    responses:
+      '201':
+        description: Draft saved
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/ops.yaml#/DailyEntryResponse'
+      '400':
+        $ref: '../openapi.yaml#/components/responses/InvalidID'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/Forbidden'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NotFound'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/ValidationFailed'

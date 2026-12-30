@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    container_name: dairy-postgres
+    environment:
+      POSTGRES_USER: dfms
+      POSTGRES_PASSWORD: dfms-local
+      POSTGRES_DB: dairy_management
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - dairy-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dfms -d dairy_management"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: deployments/docker/Dockerfile
+    container_name: dairy-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_NAME: sri-renuka-dairy-api
+      APP_ENV: development
+      APP_PORT: 8081
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: dairy_management
+      DB_USER: dfms
+      DB_PASSWORD: dfms-local
+      DB_SSL_MODE: disable
+      JWT_ISSUER: sri-renuka-dairy-api
+      JWT_AUDIENCE: sri-renuka-dairy
+      JWT_PUBLIC_KEY_PATH: /run/secrets/jwt_public
+      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private
+      LOG_LEVEL: info
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./tmp/jwt/public.pem:/run/secrets/jwt_public:ro
+      - ./tmp/jwt/private.pem:/run/secrets/jwt_private:ro
+    restart: unless-stopped
+
+volumes:
+  dairy-postgres-data:

@@ -1,0 +1,667 @@
+
+Shed:
+  type: object
+  required: [id, name, kind, status]
+  properties:
+    id:
+      type: string
+      format: uuid
+    name:
+      type: string
+      example: Isolation pen 1
+    kind:
+      type: string
+      enum: [SHED, PEN]
+    status:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+CreateShedRequest:
+  type: object
+  required: [name, kind]
+  properties:
+    name:
+      type: string
+    kind:
+      type: string
+      enum: [SHED, PEN]
+ShedResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/Shed'
+    request_id:
+      type: string
+ShedListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/Shed'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+CreateShiftRequest:
+  type: object
+  required: [farm_date, shift, shed_id]
+  properties:
+    farm_date:
+      type: string
+      format: date
+    shift:
+      type: string
+      enum: [AM, PM, EXTRA]
+    shed_id:
+      type: string
+      format: uuid
+    assignments:
+      type: array
+      items:
+        type: object
+        required: [form_type, assignee_id]
+        properties:
+          form_type:
+            type: string
+          assignee_id:
+            type: string
+            format: uuid
+          animal_id:
+            type: string
+            format: uuid
+Shift:
+  type: object
+  required: [id, farm_date, shift, status]
+  properties:
+    id:
+      type: string
+      format: uuid
+    farm_date:
+      type: string
+      format: date
+    shift:
+      type: string
+    shed_id:
+      type: string
+      format: uuid
+    status:
+      type: string
+ShiftResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/Shift'
+    request_id:
+      type: string
+ShiftListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/Shift'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+Task:
+  type: object
+  required: [id, form_type, status, version]
+  properties:
+    id:
+      type: string
+      format: uuid
+    form_type:
+      type: string
+      example: MILK
+    assignee_id:
+      type: string
+      format: uuid
+    animal_id:
+      type: string
+      format: uuid
+      nullable: true
+    status:
+      type: string
+    version:
+      type: integer
+UpdateTaskRequest:
+  type: object
+  required: [version]
+  properties:
+    assignee_id:
+      type: string
+      format: uuid
+    status:
+      type: string
+    version:
+      type: integer
+TaskResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/Task'
+    request_id:
+      type: string
+TaskListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/Task'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+SaveEntryRequest:
+  type: object
+  required: [form_type, fields]
+  properties:
+    form_type:
+      type: string
+      example: MILK
+    fields:
+      type: object
+      additionalProperties: true
+    occurred_at:
+      type: string
+      format: date-time
+UpdateEntryRequest:
+  type: object
+  required: [fields, version]
+  properties:
+    fields:
+      type: object
+      additionalProperties: true
+    version:
+      type: integer
+DailyEntry:
+  type: object
+  required: [id, form_type, state, version]
+  properties:
+    id:
+      type: string
+      format: uuid
+    form_type:
+      type: string
+    state:
+      type: string
+      enum: [DRAFT, SUBMITTED, RETURNED, APPROVED]
+    version:
+      type: integer
+    review_id:
+      type: string
+      format: uuid
+      nullable: true
+DailyEntryResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/DailyEntry'
+    request_id:
+      type: string
+MilkStartRequest:
+  type: object
+  required: [animal_id, session]
+  properties:
+    animal_id:
+      type: string
+      format: uuid
+    session:
+      type: string
+      enum: [MORNING, MIDDAY, LUNCH, EVENING, OTHER, AM, PM, MID_DAY, NOON]
+MilkEntryRequest:
+  type: object
+  required: [animal_id, session, quantity_litres, fat_percent, temperature_c]
+  properties:
+    animal_id:
+      type: string
+      format: uuid
+    session:
+      type: string
+      enum: [MORNING, MIDDAY, LUNCH, EVENING, OTHER, AM, PM, MID_DAY, NOON]
+    quantity_litres:
+      $ref: './money.yaml#/Quantity'
+    fat_percent:
+      type: string
+      example: "6.50"
+    temperature_c:
+      type: string
+      description: Animal body temperature in °C (30–45).
+      example: "38.50"
+MilkEntry:
+  type: object
+  required: [id, animal_id, farm_date, session, status, milking_started_at]
+  properties:
+    id:
+      type: string
+      format: uuid
+    animal_id:
+      type: string
+      format: uuid
+    animal_no:
+      type: string
+    animal_name:
+      type: string
+    species:
+      type: string
+    farm_date:
+      $ref: './money.yaml#/FarmDate'
+    session:
+      type: string
+    quantity_litres:
+      $ref: './money.yaml#/Quantity'
+    fat_percent:
+      type: string
+    temperature_c:
+      type: string
+    feed_name:
+      type: string
+    feed_qty_kg:
+      $ref: './money.yaml#/Quantity'
+    status:
+      type: string
+      enum: [STARTED, SUBMITTED]
+    started_by:
+      $ref: './common.yaml#/Actor'
+    milking_started_at:
+      type: string
+      format: date-time
+    collected_at:
+      type: string
+      format: date-time
+    submitted_by:
+      $ref: './common.yaml#/Actor'
+    submitted_at:
+      type: string
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+    version:
+      type: integer
+MilkEntryResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/MilkEntry'
+    request_id:
+      type: string
+MilkEntryListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/MilkEntry'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+FeedEntryRequest:
+  type: object
+  required: [animal_id, session, feed_type, quantity_kg]
+  properties:
+    animal_id:
+      type: string
+      format: uuid
+    session:
+      type: string
+      enum: [MORNING, MIDDAY, LUNCH, EVENING, OTHER, AM, PM, MID_DAY, NOON]
+    feed_type:
+      type: string
+      enum: [DRY_FODDER, GREEN_FODDER, CONCENTRATE, MINERAL_MIX, OTHER]
+    feed_name:
+      type: string
+    quantity_kg:
+      $ref: './money.yaml#/Quantity'
+    leftover_kg:
+      $ref: './money.yaml#/Quantity'
+    notes:
+      type: string
+FeedEntry:
+  type: object
+  required: [id, animal_id, farm_date, session, feed_type, feed_name, quantity_kg, status, fed_at]
+  properties:
+    id:
+      type: string
+      format: uuid
+    animal_id:
+      type: string
+      format: uuid
+    animal_no:
+      type: string
+    animal_name:
+      type: string
+    species:
+      type: string
+    farm_date:
+      $ref: './money.yaml#/FarmDate'
+    session:
+      type: string
+    feed_type:
+      type: string
+    feed_name:
+      type: string
+    quantity_kg:
+      $ref: './money.yaml#/Quantity'
+    leftover_kg:
+      $ref: './money.yaml#/Quantity'
+    notes:
+      type: string
+    status:
+      type: string
+      enum: [SUBMITTED]
+    submitted_by:
+      $ref: './common.yaml#/Actor'
+    fed_at:
+      type: string
+      format: date-time
+    submitted_at:
+      type: string
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+    version:
+      type: integer
+FeedEntryResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/FeedEntry'
+    request_id:
+      type: string
+FeedEntryListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/FeedEntry'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+ObservationRequest:
+  type: object
+  required: [type, occurred_at]
+  properties:
+    animal_id:
+      type: string
+      format: uuid
+    group_id:
+      type: string
+      format: uuid
+    type:
+      type: string
+      enum: [TEMPERATURE, WEIGHT, SYMPTOM, OTHER]
+    value:
+      type: string
+    unit:
+      type: string
+    method:
+      type: string
+    notes:
+      type: string
+    occurred_at:
+      type: string
+      format: date-time
+Observation:
+  type: object
+  required: [id, type, occurred_at]
+  properties:
+    id:
+      type: string
+      format: uuid
+    animal_id:
+      type: string
+      format: uuid
+    type:
+      type: string
+    value:
+      type: string
+    unit:
+      type: string
+    occurred_at:
+      type: string
+      format: date-time
+ObservationResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/Observation'
+    request_id:
+      type: string
+ObservationListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/Observation'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+FeedEventRequest:
+  type: object
+  required: [item_id, offered_kg, occurred_at]
+  properties:
+    animal_id:
+      type: string
+      format: uuid
+    group_id:
+      type: string
+      format: uuid
+    item_id:
+      type: string
+      format: uuid
+    lot_id:
+      type: string
+      format: uuid
+    offered_kg:
+      $ref: './money.yaml#/Quantity'
+    leftover_kg:
+      $ref: './money.yaml#/Quantity'
+    waste_kg:
+      $ref: './money.yaml#/Quantity'
+    occurred_at:
+      type: string
+      format: date-time
+FeedEvent:
+  type: object
+  required: [id, offered_kg]
+  properties:
+    id:
+      type: string
+      format: uuid
+    offered_kg:
+      $ref: './money.yaml#/Quantity'
+    leftover_kg:
+      $ref: './money.yaml#/Quantity'
+    waste_kg:
+      $ref: './money.yaml#/Quantity'
+FeedEventResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/FeedEvent'
+    request_id:
+      type: string
+FeedEventListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/FeedEvent'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+WaterEventRequest:
+  type: object
+  required: [scope_id, occurred_at]
+  properties:
+    scope_id:
+      type: string
+      format: uuid
+    scope_type:
+      type: string
+      enum: [ANIMAL, TROUGH, PEN]
+    opening_l:
+      $ref: './money.yaml#/Quantity'
+    added_l:
+      $ref: './money.yaml#/Quantity'
+    closing_l:
+      $ref: './money.yaml#/Quantity'
+    loss_l:
+      $ref: './money.yaml#/Quantity'
+    method:
+      type: string
+    occurred_at:
+      type: string
+      format: date-time
+WaterEvent:
+  type: object
+  required: [id]
+  properties:
+    id:
+      type: string
+      format: uuid
+    opening_l:
+      $ref: './money.yaml#/Quantity'
+    added_l:
+      $ref: './money.yaml#/Quantity'
+    closing_l:
+      $ref: './money.yaml#/Quantity'
+WaterEventResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/WaterEvent'
+    request_id:
+      type: string
+WaterEventListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/WaterEvent'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
+Review:
+  type: object
+  required: [id, status, version]
+  properties:
+    id:
+      type: string
+      format: uuid
+    entry_id:
+      type: string
+      format: uuid
+    status:
+      type: string
+    reason:
+      type: string
+      nullable: true
+    version:
+      type: integer
+ReviewDecisionRequest:
+  type: object
+  required: [decision, expected_version]
+  properties:
+    decision:
+      type: string
+      enum: [approve, return]
+    comment:
+      type: string
+    expected_version:
+      type: integer
+ReturnRequest:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      type: string
+      minLength: 3
+ReviewResponse:
+  type: object
+  required: [success, data, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      $ref: '#/Review'
+    request_id:
+      type: string
+ReviewListResponse:
+  type: object
+  required: [success, data, pagination, request_id]
+  properties:
+    success:
+      type: boolean
+    data:
+      type: array
+      items:
+        $ref: '#/Review'
+    pagination:
+      $ref: './common.yaml#/Pagination'
+    request_id:
+      type: string
