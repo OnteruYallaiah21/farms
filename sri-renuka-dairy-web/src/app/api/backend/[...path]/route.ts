@@ -28,12 +28,16 @@ async function proxy(
   try {
     if (method === "GET" && isBackendProxyBinaryPath(joined)) {
       const result = await authorizedBinary(`/api/v1/${joined}${search}`);
+      const headers: Record<string, string> = {
+        "Content-Type": result.contentType,
+        "Cache-Control": "private, no-store",
+      };
+      if (result.contentDisposition) {
+        headers["Content-Disposition"] = result.contentDisposition;
+      }
       return new NextResponse(result.body, {
         status: result.status,
-        headers: {
-          "Content-Type": result.contentType,
-          "Cache-Control": "private, max-age=60",
-        },
+        headers,
       });
     }
 

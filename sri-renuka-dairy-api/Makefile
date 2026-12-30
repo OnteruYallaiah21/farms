@@ -9,7 +9,7 @@ include .env
 export
 endif
 
-.PHONY: setup run dev build clean fmt lint vet security test test-unit test-integration test-e2e test-race coverage db-up db-down migrate-up migrate-down migrate-create seed sqlc docker-build docker-up docker-up-build docker-down docker-migrate docker-seed verify deploy
+.PHONY: setup run dev build clean fmt lint vet security test test-unit test-integration test-e2e test-race coverage db-up db-down migrate-up migrate-down migrate-create seed seed-demo purge-demo-data backup archive-snapshot archive-restore sqlc docker-build docker-up docker-up-build docker-down docker-migrate docker-seed verify deploy
 
 setup:
 	$(GO) mod download
@@ -85,6 +85,23 @@ migrate-create:
 
 seed:
 	./scripts/seed.sh
+
+seed-demo:
+	SEED_DEMO=1 SEED_BULK=1 ./scripts/seed.sh
+
+purge-demo-data:
+	./scripts/purge_demo_data.sh
+
+backup:
+	./scripts/backup.sh
+
+archive-snapshot:
+	@chmod +x scripts/archive-snapshot.sh
+	./scripts/archive-snapshot.sh
+
+archive-restore:
+	@chmod +x scripts/archive-restore.sh
+	ARCHIVE="$(ARCHIVE)" CONFIRM_RESTORE="$(CONFIRM_RESTORE)" ./scripts/archive-restore.sh
 
 seed-bulk:
 	./scripts/seed_bulk.sh

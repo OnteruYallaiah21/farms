@@ -14,6 +14,7 @@ import (
 	"sri-renuka-dairy-api/internal/modules/audit"
 	"sri-renuka-dairy-api/internal/modules/auth"
 	"sri-renuka-dairy-api/internal/modules/bills"
+	"sri-renuka-dairy-api/internal/modules/dataarchive"
 	"sri-renuka-dairy-api/internal/modules/dailyactivity"
 	"sri-renuka-dairy-api/internal/modules/farms"
 	"sri-renuka-dairy-api/internal/modules/feed"
@@ -54,6 +55,7 @@ type Dependencies struct {
 	HerdReports   *herdreports.Module
 	DailyActivity *dailyactivity.Module
 	AnimalHealth  *health.Module
+	DataArchive   *dataarchive.Module
 	Idempotency   *idempotency.Module
 }
 
@@ -99,6 +101,7 @@ func NewDependencies(cfg config.Config, log *slog.Logger, pool *pgxpool.Pool, to
 	herdReportsModule := herdreports.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, store, uploadLimit)
 	dailyActivityModule := dailyactivity.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
 	animalHealthModule := health.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
+	dataArchiveModule := dataarchive.NewModule(pool, cfg.Database, auditModule.Service)
 
 	return &Dependencies{
 		Config:        cfg,
@@ -130,6 +133,7 @@ func NewDependencies(cfg config.Config, log *slog.Logger, pool *pgxpool.Pool, to
 		HerdReports:   herdReportsModule,
 		DailyActivity: dailyActivityModule,
 		AnimalHealth:  animalHealthModule,
+		DataArchive:   dataArchiveModule,
 		Idempotency:   idempotencyModule,
 	}
 }

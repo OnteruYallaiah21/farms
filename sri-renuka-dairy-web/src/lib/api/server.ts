@@ -100,7 +100,7 @@ export async function authorizedRequest<T>(
 
 export async function authorizedBinary(
   path: string,
-): Promise<{ status: number; body: ArrayBuffer; contentType: string }> {
+): Promise<{ status: number; body: ArrayBuffer; contentType: string; contentDisposition: string | null }> {
   const request = async (accessToken?: string) => {
     const headers = new Headers();
     if (accessToken) {
@@ -123,6 +123,7 @@ export async function authorizedBinary(
       status: response.status,
       body: await response.arrayBuffer(),
       contentType: response.headers.get("Content-Type") || "application/octet-stream",
+      contentDisposition: response.headers.get("Content-Disposition"),
     };
   };
 

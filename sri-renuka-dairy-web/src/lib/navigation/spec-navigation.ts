@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Archive,
   CalendarCheck,
   ClipboardList,
   HeartPulse,
@@ -144,5 +145,6 @@ export const settingsLinks = [
   { href: "/users", label: "Users", icon: Users },
   { href: "/roles", label: "Roles", icon: ClipboardList },
   { href: "/audit", label: "Audit history", icon: Receipt },
+  { href: "/settings/data-archive", label: "Data archive", icon: Archive },
   { href: "/settings/test-data", label: "Test data and views", icon: ClipboardList },
 ] as const;

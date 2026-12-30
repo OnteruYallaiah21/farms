@@ -1,6 +1,6 @@
 # Dairy Farm Management — Spec alignment
 
-Baseline: [`Dairy_Farm_Management_Full_Requirements_and_Field_Specification.pdf`](../Dairy_Farm_Management_Full_Requirements_and_Field_Specification.pdf) (28 Dec 2026).
+Baseline: [`Dairy_Farm_Management_Full_Requirements_and_Field_Specification.pdf`](requirements/Dairy_Farm_Management_Full_Requirements_and_Field_Specification.pdf) (28 Dec 2026).
 
 Test traceability: [`spec-test-matrix.md`](./spec-test-matrix.md).
 

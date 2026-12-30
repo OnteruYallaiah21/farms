@@ -6,15 +6,17 @@ import { ApiError } from "@/lib/api/errors";
 import type { TokenPair } from "@/lib/api/types";
 import { setSessionCookies } from "@/lib/auth/tokens";
 
+const passwordField = z.string().trim().min(8).max(72);
+
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
-  password: z.string().min(8).max(72),
+  password: passwordField,
 });
 
 const loginBodySchema = loginSchema.or(
   z.object({
     username: z.string().trim().min(3).max(254),
-    password: z.string().min(8).max(72),
+    password: passwordField,
   }),
 );
 
@@ -64,7 +66,8 @@ export async function POST(request: Request) {
     const result = await apiRequest<TokenPair>("/api/v1/auth/login", {
       method: "POST",
       body: JSON.stringify({
-        username: loginId,
+        email: "email" in parsed.data ? loginId : undefined,
+        username: "email" in parsed.data ? undefined : loginId,
         password: parsed.data.password,
       }),
     });

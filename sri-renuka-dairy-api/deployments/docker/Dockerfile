@@ -9,7 +9,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./c
 
 FROM alpine:3.21.3
 RUN adduser -D -H -u 10001 appuser \
- && apk add --no-cache ca-certificates wget
+ && apk add --no-cache ca-certificates wget postgresql17-client
 WORKDIR /app
 COPY --from=build /out/api /app/api
 COPY --from=build /out/migrate /app/migrate

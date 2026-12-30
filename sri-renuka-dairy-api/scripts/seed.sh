@@ -79,10 +79,12 @@ INSERT INTO sheds (id, farm_id, name, kind, status, created_at) VALUES
 ON CONFLICT (id) DO NOTHING;
 SQL
 
-psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "${DB_NAME:-dairy_management}" -f "$ROOT/database/seeds/demo_farm.sql"
+if [ "${SEED_DEMO:-0}" = "1" ]; then
+  psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "${DB_NAME:-dairy_management}" -f "$ROOT/database/seeds/demo_farm.sql"
+fi
 
-if [ "${SEED_BULK:-1}" = "1" ]; then
+if [ "${SEED_BULK:-0}" = "1" ]; then
   ./scripts/seed_bulk.sh
 fi
 
-echo "Seeded local farm, users, demo dataset, and bulk operations history"
+echo "Seeded local farm and users (SEED_DEMO=${SEED_DEMO:-0}, SEED_BULK=${SEED_BULK:-0})"

@@ -12,13 +12,24 @@
    cd sri-renuka-dairy-api && docker compose up -d
    cd ../sri-renuka-dairy-web && npm run dev
    ```
-4. Start tunnel (friend does **not** need a Microsoft account; tunnel already allows anonymous):
+4. Start tunnel from a **terminal** (not only the editor “Ports → Forward” button):
    ```bash
    cd ..   # DFMS repo root
    make devtunnels
    ```
-   Uses `devtunnel connect` (not `host -p` on a saved tunnel — that can error with “batch update of ports”).
-5. Send your friend: **https://w7psvmpv-3000.usw3.devtunnels.ms/**
+   The script prints the **live** `https://….devtunnels.ms` URL. Copy that line for your friend.
+
+   **HTTP 403 “Access denied”** usually means:
+   - The link is from **Cursor/VS Code port forward** (`kkt8fwvj-3000…`, etc.) and the tunnel is **private**, or
+   - `devtunnel connect` is **not running** (host connections = 0).
+
+   Fix: use `make devtunnels` (runs `devtunnel host`, not `connect`). Send the URL printed in that terminal — for tunnel `new-book-cf7h7kf.usw3` that is **https://w7psvmpv-3000.usw3.devtunnels.ms/**.
+
+   Manual host (after port exists on the tunnel):
+   ```bash
+   devtunnel access create TUNNEL_ID --anonymous
+   devtunnel host TUNNEL_ID
+   ```
 
 Stop tunnels: `make tunnels-stop`
 

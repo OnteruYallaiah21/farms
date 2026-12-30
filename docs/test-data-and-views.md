@@ -1,14 +1,28 @@
 # Test data and view formats
 
-## Load demo data
+## Load data
+
+**Default seed (empty farm — you add animals and daily records):**
 
 ```bash
 cd sri-renuka-dairy-api
-make migrate-up   # required on fresh DB (25 migrations)
-make seed         # users + demo_farm.sql + 90-day bulk history
+make migrate-up   # required on fresh DB
+make seed         # farm, sheds, Admin + Supervisor (+ worker for tests only)
 ```
 
-Docker path: `docker compose exec api /app/migrate up` then `docker compose --profile seed run --rm seed`.
+**Optional QA demo dataset** (animals, bills, 90-day milk/feed history):
+
+```bash
+make seed-demo    # SEED_DEMO=1 and SEED_BULK=1
+```
+
+**Remove all operational / demo rows** (keeps users and sheds):
+
+```bash
+make purge-demo-data
+```
+
+Docker: `docker compose exec api /app/migrate up`; seed profile runs the same `seed.sh` (demo off by default). Purge from the host: `DB_HOST=127.0.0.1 DB_PORT=5434 DB_PASSWORD=dfms-local make purge-demo-data` or exec into the seed container with `DB_HOST=postgres`.
 
 ## Accounts
 

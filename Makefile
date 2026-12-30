@@ -1,9 +1,33 @@
-.PHONY: setup migrate seed verify api-setup api-run api-migrate api-seed api-test web-dev web-build web-lint docker-up docker-down docker-migrate docker-seed devtunnels devtunnel-login tunnels-stop
+.PHONY: dev dev-install setup migrate seed verify clean bootstrap bootstrap-serve api-setup api-run api-migrate api-seed api-test web-dev web-build web-lint docker-up docker-down docker-migrate docker-seed purge-demo-data seed-demo archive-snapshot archive-restore devtunnels devtunnel-login tunnels-stop
 
 # Friend-friendly shortcuts (API lives in sri-renuka-dairy-api/)
 setup: api-setup
 migrate: api-migrate
 seed: api-seed
+
+# Start everything locally; open http://127.0.0.1:3000 (see docs/RUNBOOK.md).
+dev:
+	@chmod +x scripts/dev-local.sh
+	./scripts/dev-local.sh
+
+dev-install:
+	@chmod +x scripts/dev-local.sh
+	./scripts/dev-local.sh --install
+
+# First-time: Docker + migrations + seed + npm install (see docs/RUNBOOK.md).
+bootstrap:
+	@chmod +x scripts/bootstrap-dev.sh
+	./scripts/bootstrap-dev.sh
+
+bootstrap-serve:
+	@chmod +x scripts/bootstrap-dev.sh
+	./scripts/bootstrap-dev.sh --serve
+
+# Local build artifacts only (does not touch Docker volumes or the database).
+clean:
+	rm -rf sri-renuka-dairy-web/.next sri-renuka-dairy-web/out
+	find . -name .DS_Store -delete 2>/dev/null || true
+	$(MAKE) -C sri-renuka-dairy-api clean
 
 verify:
 	$(MAKE) -C sri-renuka-dairy-api test-integration
@@ -45,6 +69,19 @@ docker-migrate:
 
 docker-seed:
 	$(MAKE) -C sri-renuka-dairy-api docker-seed
+
+purge-demo-data:
+	$(MAKE) -C sri-renuka-dairy-api purge-demo-data
+
+seed-demo:
+	$(MAKE) -C sri-renuka-dairy-api seed-demo
+
+archive-snapshot:
+	$(MAKE) -C sri-renuka-dairy-api archive-snapshot
+
+archive-restore:
+	@test -n "$(ARCHIVE)" || (echo "Usage: CONFIRM_RESTORE=yes make archive-restore ARCHIVE=archives/sri-renuka-dairy_....tar.gz"; exit 1)
+	$(MAKE) -C sri-renuka-dairy-api archive-restore ARCHIVE="$(ARCHIVE)" CONFIRM_RESTORE="$(CONFIRM_RESTORE)"
 
 # Microsoft Dev Tunnels (brew install --cask devtunnel). Sign in once: make devtunnel-login
 devtunnel-login:

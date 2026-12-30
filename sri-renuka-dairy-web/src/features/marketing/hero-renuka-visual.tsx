@@ -35,12 +35,12 @@ export function HeroRenukaBackdrop() {
           alt=""
           fill
           sizes="100vw"
-          className="object-cover object-center"
+          className="object-contain object-center"
           priority
         />
       ) : (
         <video
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="absolute inset-0 h-full w-full object-contain object-center"
           autoPlay
           muted
           loop

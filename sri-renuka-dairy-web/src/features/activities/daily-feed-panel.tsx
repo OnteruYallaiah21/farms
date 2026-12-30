@@ -28,6 +28,19 @@ function farmToday(): string {
   }).format(new Date());
 }
 
+function formatFarmDateLabel(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map((part) => Number(part));
+  if (!year || !month || !day) {
+    return isoDate;
+  }
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: farmTimeZone,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
 function animalLabel(animal: Animal): string {
   return animal.name ? `${animal.animal_no} · ${animal.name}` : animal.animal_no;
 }
@@ -189,12 +202,30 @@ export function DailyFeedPanel({
   const selectedEntryKey =
     selectedId && session && feedType ? `${selectedId}:${session}:${feedType}:${farmDate}` : undefined;
   if (canSubmit && feedAnimals.length === 0) {
+    const emptyTitle = formOnly ? "Animal does not exist" : "No active animals";
+    const emptyMessage = formOnly
+      ? "No animal is registered for feeding yet. Register buffaloes in Admin, then come back to enter today's feed."
+      : "Feed can be entered only for an active animal. Reported or dead animals stay closed.";
     return (
       <div className="space-y-4">
-        <EmptyPanel title="No active animals" message="Feed can be entered only for an active animal. Reported or dead animals stay closed." />
-        {list.length > 0 ? (
+        <EmptyPanel title={emptyTitle} message={emptyMessage} />
+        {!formOnly && list.length > 0 ? (
           <CollapsibleSection title="Animal-wise feed records" icon={Wheat}>
             <FeedTable entries={list} />
+          </CollapsibleSection>
+        ) : null}
+        {formOnly && todayEntries.length > 0 ? (
+          <CollapsibleSection
+            title={`Today's feed reports · ${formatFarmDateLabel(farmDate)} (editable today)`}
+            icon={Wheat}
+            defaultOpen
+          >
+            <FeedTable
+              entries={todayEntries}
+              highlightDate={farmDate}
+              compact
+              allowTodayEdit={allowTodayEdit}
+            />
           </CollapsibleSection>
         ) : null}
       </div>
@@ -344,7 +375,11 @@ export function DailyFeedPanel({
         />
       ) : (
         <CollapsibleSection
-          title={formOnly ? "Today's feed reports (editable today)" : "Animal-wise feed records"}
+          title={
+            formOnly
+              ? `Today's feed reports · ${formatFarmDateLabel(farmDate)} (editable today)`
+              : "Animal-wise feed records"
+          }
           icon={Wheat}
           defaultOpen={formOnly}
         >
@@ -386,6 +421,7 @@ function FeedTable({
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[rgb(136_139_141_/_0.3)] bg-white text-[#63666A]">
             <tr>
+              <th className="px-4 py-3 font-medium">Date</th>
               <th className="px-4 py-3 font-medium">Animal</th>
               <th className="px-4 py-3 font-medium">Session</th>
               <th className="px-4 py-3 font-medium">Feed</th>
@@ -403,6 +439,7 @@ function FeedTable({
                   key={entry.id}
                   className={`border-t border-[rgb(136_139_141_/_0.3)] ${active ? "bg-[#E8F8F6]" : highlightDate && entry.farm_date === highlightDate ? "bg-[#F4F7F8]/80" : ""}`}
                 >
+                  <td className="px-4 py-3 whitespace-nowrap">{formatFarmDateLabel(entry.farm_date)}</td>
                   <td className="px-4 py-3">{entry.animal_name ? `${entry.animal_no} · ${entry.animal_name}` : entry.animal_no}</td>
                   <td className="px-4 py-3">{displayLabel(entry.session)}</td>
                   <td className="px-4 py-3">{entry.feed_name}</td>

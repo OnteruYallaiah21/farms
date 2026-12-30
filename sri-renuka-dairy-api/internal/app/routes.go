@@ -11,6 +11,7 @@ import (
 	"sri-renuka-dairy-api/internal/modules/audit"
 	"sri-renuka-dairy-api/internal/modules/auth"
 	"sri-renuka-dairy-api/internal/modules/bills"
+	"sri-renuka-dairy-api/internal/modules/dataarchive"
 	"sri-renuka-dairy-api/internal/modules/dailyactivity"
 	"sri-renuka-dairy-api/internal/modules/farms"
 	"sri-renuka-dairy-api/internal/modules/feed"
@@ -57,6 +58,7 @@ func NewRouter(deps *Dependencies) http.Handler {
 			herdreports.RegisterRoutes(private, deps.HerdReports.Handler)
 			dailyactivity.RegisterRoutes(private, deps.DailyActivity.Handler)
 			health.RegisterRoutes(private, deps.AnimalHealth.Handler)
+			dataarchive.RegisterRoutes(private, deps.DataArchive.Handler)
 		})
 	})
 	return r

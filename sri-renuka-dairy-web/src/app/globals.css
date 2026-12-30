@@ -482,12 +482,38 @@ textarea.form-control {
   transform: translate3d(0, 0, 0);
 }
 
-.home-hero {
-  background: #00313c;
+.home-landing__header {
+  isolation: isolate;
 }
 
-.home-hero__backdrop video {
-  object-fit: cover;
+.home-hero__media {
+  isolation: isolate;
+  contain: paint;
+  background: #00313c;
+  border-radius: 0 0 1.75rem 1.75rem;
+  box-shadow: 0 24px 48px rgb(0 49 60 / 0.14);
+}
+
+@media (min-width: 640px) {
+  .home-hero__media {
+    border-radius: 0 0 2.25rem 2.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-hero__media {
+    border-radius: 0 0 2.75rem 2.75rem;
+  }
+}
+
+.home-hero__backdrop {
+  inset: 0;
+}
+
+.home-hero__backdrop video,
+.home-hero__backdrop img {
+  object-fit: contain;
+  object-position: center;
 }
 
 .home-hero__scrim {

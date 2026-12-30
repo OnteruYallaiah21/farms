@@ -1,6 +1,6 @@
 # Spec test matrix
 
-Baseline document: `Dairy_Farm_Management_Full_Requirements_and_Field_Specification.pdf` (28 Dec 2026).  
+Baseline document: `docs/requirements/Dairy_Farm_Management_Full_Requirements_and_Field_Specification.pdf` (28 Dec 2026).  
 Automated tests live under `sri-renuka-dairy-api/tests/integration/` and `sri-renuka-dairy-web/src/lib/navigation/`.
 
 ## How to run

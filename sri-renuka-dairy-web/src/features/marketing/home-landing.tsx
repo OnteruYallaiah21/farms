@@ -37,7 +37,7 @@ type HomeLandingProps = {
 export function HomeLanding({ signedIn, primaryHref, primaryLabel }: HomeLandingProps) {
   return (
     <div className="home-landing flex min-h-full min-w-0 flex-1 flex-col bg-[#F4F7F8] text-[#63666A]">
-      <header className="sticky top-0 z-20 border-b border-[rgb(136_139_141_/_0.3)] bg-white/90 backdrop-blur-md">
+      <header className="home-landing__header relative z-50 shrink-0 border-b border-[rgb(136_139_141_/_0.3)] bg-white shadow-sm">
         <div className="home-shell home-shell--header flex w-full items-center justify-between gap-2 py-3 sm:gap-3 sm:py-3.5">
           <Link href="/" className="flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-3 md:flex-none">
             <BrandMark size="sm" />
@@ -58,9 +58,11 @@ export function HomeLanding({ signedIn, primaryHref, primaryLabel }: HomeLanding
         </div>
       </header>
 
-      <main className="flex min-w-0 w-full flex-1 flex-col">
-        <section className="home-hero relative min-h-[min(72vh,40rem)] w-full overflow-hidden sm:min-h-[min(78vh,44rem)]">
-          <HeroRenukaBackdrop />
+      <main className="relative z-0 flex min-w-0 w-full flex-1 flex-col">
+        <section className="home-hero w-full bg-[#F4F7F8] px-0 pt-4 sm:pt-5 md:pt-6">
+          <div className="home-hero__media relative mx-auto h-[clamp(15rem,52svh,34rem)] w-full max-w-[100vw] overflow-hidden sm:h-[clamp(17rem,56svh,38rem)]">
+            <HeroRenukaBackdrop />
+          </div>
         </section>
 
         <section className="home-pour-band relative bg-gradient-to-b from-[#00313C] to-[#08404D] py-10 sm:py-14 md:py-16">

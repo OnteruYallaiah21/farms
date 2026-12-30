@@ -36,7 +36,7 @@ export function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: values.email.trim(),
-          password: values.password,
+          password: values.password.trim(),
         }),
       });
       if (signedIn.data.must_change_password) {

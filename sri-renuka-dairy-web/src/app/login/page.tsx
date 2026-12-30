@@ -41,6 +41,14 @@ export default async function LoginPage() {
             approvals) and Supervisor (animal details, corrections, daily farm work).
           </p>
           <LoginForm />
+          {process.env.NODE_ENV === "development" ? (
+            <p className="mt-4 rounded-xl border border-[rgb(136_139_141_/_0.25)] bg-[#F4F7F8] px-3 py-2 text-xs leading-5 text-[#63666A]">
+              <span className="font-medium text-[#00313C]">Local dev admin:</span>{" "}
+              <span className="font-mono">support@rdairyfarms.com</span> · password{" "}
+              <span className="font-mono">Welcome@8</span> (capital W, @ then 8). API must be up on{" "}
+              <span className="font-mono">127.0.0.1:8081</span>.
+            </p>
+          ) : null}
           <Link href="/" className="link-contact mt-6 inline-flex items-center gap-2 text-sm">
             <ArrowLeft size={16} aria-hidden="true" />
             Back to home

@@ -4,6 +4,16 @@ Farm management platform: **Go API** + **PostgreSQL** (Docker) + **Next.js web**
 
 Give this guide to anyone setting up on their own laptop with **Docker Desktop**.
 
+**Single runbook (all services + port 3000):** [docs/RUNBOOK.md](docs/RUNBOOK.md)
+
+**One command from repo root:**
+
+```bash
+make dev
+```
+
+Opens **http://127.0.0.1:3000** (Docker API/DB start automatically). First run installs deps and seeds users.
+
 ### Copy-paste setup (friend checklist)
 
 ```bash
