@@ -91,7 +91,7 @@ Wait until both services are healthy:
 docker compose ps
 ```
 
-You should see **`dairy-postgres`** and **`dairy-api`** running.
+You should see **`r-farms-postgres`**, **`r-farms-seaweedfs`**, and **`r-farms-api`** running.
 
 ### 3. Apply database migrations (required before login)
 
@@ -221,16 +221,18 @@ More detail: [docs/test-data-and-views.md](docs/test-data-and-views.md).
 
 | Name | Image | Host port | Purpose |
 |------|--------|-----------|---------|
-| `dairy-postgres` | `postgres:16.10-alpine` (pulled) | **5434** → 5432 | Database `dairy_management` |
-| `dairy-seaweedfs` | `chrislusf/seaweedfs:3.85` | **8333** (S3), **9333** (cluster) | Object storage for images |
-| `dairy-api` | Built from `deployments/docker/Dockerfile` | **8081** | REST API |
+| `r-farms-postgres` | `postgres:16.10-alpine` (pulled) | **5434** → 5432 | Database `dairy_management` |
+| `r-farms-seaweedfs` | `chrislusf/seaweedfs:3.85` | **8333** (S3), **9333** (cluster) | Object storage for images |
+| `r-farms-api` | Built from `deployments/docker/Dockerfile` | **8081** | REST API |
+
+Compose project name: **`r-farms`** (`compose.yaml` top-level `name:`).
 
 Compose file: `sri-renuka-dairy-api/compose.yaml`.
 
-Persistent data:
+Persistent data (Docker volumes):
 
-- `dairy-postgres-data` — SQL
-- `seaweed-data` — uploaded photos (herd reports, bill receipts)
+- `r-farms-postgres-data` — SQL
+- `r-farms-seaweed-data` — uploaded photos (herd reports, bill receipts)
 
 ### Image storage (SeaweedFS)
 
@@ -306,7 +308,7 @@ docker compose restart api
 
 ## Troubleshooting
 
-**`dairy-api` exits or unhealthy**
+**`r-farms-api` exits or unhealthy**
 
 - Confirm JWT files exist: `ls tmp/jwt/private.pem tmp/jwt/public.pem`
 - Check logs: `docker compose logs api`

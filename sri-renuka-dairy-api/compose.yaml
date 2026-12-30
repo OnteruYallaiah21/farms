@@ -1,7 +1,9 @@
+name: r-farms
+
 services:
   seaweedfs:
     image: chrislusf/seaweedfs:3.85
-    container_name: dairy-seaweedfs
+    container_name: r-farms-seaweedfs
     command:
       - server
       - -dir=/data
@@ -10,7 +12,7 @@ services:
       - -s3.port=8333
       - -s3.config=/etc/seaweedfs/s3.json
     volumes:
-      - seaweed-data:/data
+      - r-farms-seaweed-data:/data
       - ./deployments/docker/seaweed-s3.json:/etc/seaweedfs/s3.json:ro
     ports:
       - "127.0.0.1:8333:8333"
@@ -24,7 +26,7 @@ services:
 
   postgres:
     image: postgres:16.10-alpine
-    container_name: dairy-postgres
+    container_name: r-farms-postgres
     environment:
       POSTGRES_USER: dfms
       POSTGRES_PASSWORD: dfms-local
@@ -32,7 +34,7 @@ services:
     ports:
       - "127.0.0.1:5434:5432"
     volumes:
-      - dairy-postgres-data:/var/lib/postgresql/data
+      - r-farms-postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U dfms -d dairy_management"]
       interval: 5s
@@ -44,7 +46,7 @@ services:
     build:
       context: .
       dockerfile: deployments/docker/Dockerfile
-    container_name: dairy-api
+    container_name: r-farms-api
     depends_on:
       postgres:
         condition: service_healthy
@@ -83,7 +85,7 @@ services:
   seed:
     profiles: ["seed"]
     image: golang:1.27.5-alpine
-    container_name: dairy-seed
+    container_name: r-farms-seed
     depends_on:
       postgres:
         condition: service_healthy
@@ -101,5 +103,5 @@ services:
       - apk add --no-cache postgresql-client && ./scripts/seed.sh
 
 volumes:
-  dairy-postgres-data:
-  seaweed-data:
+  r-farms-postgres-data:
+  r-farms-seaweed-data:
