@@ -17,7 +17,16 @@ docker compose exec api /app/migrate up
 docker compose --profile seed run --rm seed
 docker compose restart api
 
-# 2) Web UI (new terminal)
+# Confirm admin account exists (should print 1 row)
+docker compose exec postgres psql -U dfms -d dairy_management -c \
+  "SELECT username, email FROM users WHERE email = 'support@rdairyfarms.com';"
+
+# Optional: test API login before opening the web UI
+curl -s -X POST http://127.0.0.1:8081/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"support@rdairyfarms.com","password":"Welcome@8"}'
+
+# 2) Web UI (new terminal — not the DFMS repo root)
 cd ../sri-renuka-dairy-web
 cp .env.example .env.local
 npm install
@@ -84,27 +93,45 @@ docker compose ps
 
 You should see **`dairy-postgres`** and **`dairy-api`** running.
 
-### 3. Apply database migrations (required after first start)
+### 3. Apply database migrations (required before login)
+
+Creates all tables (users, animals, milk, bills, sales, etc.). **Do this on every fresh database and after `git pull` when migrations changed.**
 
 ```bash
 docker compose exec api /app/migrate up
 ```
 
-Check migration version (optional):
+Check migration version (optional; expect **25** or higher):
 
 ```bash
 docker compose exec api /app/migrate version
 ```
 
-### 4. Load demo users and sample farm data (seed)
+### 4. Load demo users, admin account, and sample farm data (seed)
 
-**Option A — Docker only (recommended for your friend):**
+**Without seed**, the database has **no admin user** and the web login returns **401 Invalid credentials**.
+
+Seed creates:
+
+- **Admin** `support@rdairyfarms.com` / `Welcome@8`
+- **Supervisor** `operator@sri-renuka.local` / `Operator123!`
+- Demo animals, milk/feed history, pending bills, herd reports (see [docs/test-data-and-views.md](docs/test-data-and-views.md))
+
+**Option A — Docker seed container (recommended):**
 
 ```bash
 docker compose --profile seed run --rm seed
 ```
 
-**Option B — Go on the laptop:**
+The seed image uses `DB_HOST=postgres` inside Compose. Host `.env` (port `5433`) does **not** override Docker DB settings.
+
+**Option B — From your Mac against Docker Postgres (port 5434):**
+
+```bash
+DB_HOST=127.0.0.1 DB_PORT=5434 DB_PASSWORD=dfms-local DB_USER=dfms DB_NAME=dairy_management ./scripts/seed.sh
+```
+
+Or:
 
 ```bash
 DB_HOST=127.0.0.1 DB_PORT=5434 DB_PASSWORD=dfms-local DB_USER=dfms DB_NAME=dairy_management make seed
@@ -115,6 +142,19 @@ Restart the API container after seeding (safe habit):
 ```bash
 docker compose restart api
 ```
+
+**Verify admin record and login:**
+
+```bash
+docker compose exec postgres psql -U dfms -d dairy_management -c \
+  "SELECT username, email FROM users;"
+
+curl -s -X POST http://127.0.0.1:8081/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"support@rdairyfarms.com","password":"Welcome@8"}'
+```
+
+You want `"success":true` in the JSON response.
 
 ### 5. Verify the API
 
@@ -132,7 +172,7 @@ Open in a browser:
 
 ## Start the web app (not in Docker yet)
 
-In a **second terminal**:
+In a **second terminal** (run from **`sri-renuka-dairy-web`**, not the repo root — there is no `package.json` in `DFMS/`):
 
 ```bash
 cd sri-renuka-dairy-web
@@ -140,6 +180,8 @@ cp .env.example .env.local
 npm install
 npm run dev
 ```
+
+From the repo root you can instead run: `make web-dev`
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
@@ -160,9 +202,9 @@ API_BASE_URL=http://127.0.0.1:8081
 | Node.js | **20+** |
 | Next.js / React | **16.5.3** / **19.3.1** |
 
-After `git pull`, always run **`docker compose exec api /app/migrate up`** (or `make migrate` on native Postgres) before seeding.
+After `git pull`, always run **`docker compose exec api /app/migrate up`** (or `make migrate` from the repo root on native Postgres) before seeding.
 
-## Demo sign-in (after seed)
+## Demo sign-in (only works after migrate + seed)
 
 | Role | Email | Password |
 |------|--------|----------|
@@ -213,11 +255,15 @@ docker compose down -v
 docker compose exec postgres psql -U dfms -d dairy_management
 ```
 
-After pulling new code, run migrations again:
+After pulling new code, run migrations (and re-seed if the database was wiped):
 
 ```bash
+cd sri-renuka-dairy-api
 docker compose up -d --build
 docker compose exec api /app/migrate up
+# If login fails with 401, run seed again:
+docker compose --profile seed run --rm seed
+docker compose restart api
 ```
 
 ---
@@ -240,11 +286,18 @@ docker compose exec api /app/migrate up
 - Check logs: `docker compose logs api`
 - Ensure migrations ran: `docker compose exec api /app/migrate up`
 
-**Web shows login errors / network errors**
+**Web login returns 401 (Invalid username or password)**
 
+- Migrations + seed must both succeed. Check users:  
+  `docker compose exec postgres psql -U dfms -d dairy_management -c "SELECT COUNT(*) FROM users;"`
+- If count is **0**, run seed (step 4 above), then `docker compose restart api`.
+- Use **email** on the web form: `support@rdairyfarms.com` / `Welcome@8` (admin).
+
+**Web shows network errors or `npm run dev` fails with missing `package.json`**
+
+- Run the UI from `sri-renuka-dairy-web` (or `make web-dev` from repo root).
 - API ready: `curl http://127.0.0.1:8081/health/ready`
 - `sri-renuka-dairy-web/.env.local` has `API_BASE_URL=http://127.0.0.1:8081`
-- Restart web: `npm run dev`
 
 **Permission denied on milk selling / 403 on new features**
 
