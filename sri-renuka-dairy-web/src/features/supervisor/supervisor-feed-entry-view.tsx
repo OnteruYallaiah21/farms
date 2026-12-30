@@ -7,7 +7,7 @@ export function SupervisorFeedEntryView() {
   return (
     <SupervisorEntryShell
       title="Feeding"
-      description="Enter feed below or tap Edit on today's list. Only today's feed rows are editable; older days stay locked."
+      description="Enter feed below, or tap Edit on a row — today's feed opens in a popup to update kg and notes."
     >
       <DailyFeedPanel canSubmit formOnly allowTodayEdit />
     </SupervisorEntryShell>

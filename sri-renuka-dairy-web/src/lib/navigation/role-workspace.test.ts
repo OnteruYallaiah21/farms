@@ -23,6 +23,7 @@ describe("PDF two-role model — Admin + Supervisor", () => {
     expect(links).toContain("/dashboard");
     expect(links).toContain("/animals");
     expect(links).toContain("/milk-management");
+    expect(links).toContain("/activities");
     expect(links).not.toContain("/milk-entry");
     expect(links).not.toContain("/daily-activity");
     expect(links).not.toContain("/reports");

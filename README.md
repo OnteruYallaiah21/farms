@@ -222,7 +222,7 @@ More detail: [docs/test-data-and-views.md](docs/test-data-and-views.md).
 | Name | Image | Host port | Purpose |
 |------|--------|-----------|---------|
 | `r-farms-postgres` | `postgres:16.10-alpine` (pulled) | **5434** → 5432 | Database `dairy_management` |
-| `r-farms-seaweedfs` | `chrislusf/seaweedfs:3.85` | **8333** (S3), **9333** (cluster) | Object storage for images |
+| `r-farms-seaweedfs` | `chrislusf/seaweedfs:3.85` | **8888** (filer UI), **8333** (S3), **9333** (cluster) | Object storage for images |
 | `r-farms-api` | Built from `deployments/docker/Dockerfile` | **8081** | REST API |
 
 Compose project name: **`r-farms`** (`compose.yaml` top-level `name:`).
@@ -242,6 +242,8 @@ Supervisor **incident report photos** and **purchase receipt uploads** are store
 - Postgres still holds metadata (`image_key`, `storage_key`, size, content-type)
 - Docker API env (in `compose.yaml`): `STORAGE_PROVIDER=s3`, endpoint `http://seaweedfs:8333`
 - Dev credentials: `deployments/docker/seaweed-s3.json` (`dfms_access` / `dfms_secret`)
+
+**Browse uploads in the browser (dev):** after `docker compose up -d`, open [http://127.0.0.1:8888](http://127.0.0.1:8888) for the SeaweedFS **filer** UI. S3 objects from the app usually appear under **`/buckets/dfms-uploads/`** (e.g. `herd-reports/…`, `bill-receipts/…`). Cluster JSON only: [http://127.0.0.1:9333/cluster/status](http://127.0.0.1:9333/cluster/status).
 
 **Native API** with Docker Seaweed only:
 

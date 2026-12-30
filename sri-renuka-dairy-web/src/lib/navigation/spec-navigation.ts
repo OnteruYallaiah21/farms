@@ -24,6 +24,8 @@ export type SpecNavItem = {
   hint: string;
   adminOnly?: boolean;
   supervisorOnly?: boolean;
+  /** Shown to admin for read-only review (e.g. supervisor uploads). */
+  adminReview?: boolean;
 };
 
 export const specNavigation: SpecNavItem[] = [
@@ -43,8 +45,9 @@ export const specNavigation: SpecNavItem[] = [
     href: "/activities",
     label: "Daily work",
     icon: ClipboardList,
-    hint: "Milk, feed, and incident reports — no financial dashboards",
+    hint: "Milk, feed, and incident reports — supervisors enter data; admin reviews photos read-only",
     supervisorOnly: true,
+    adminReview: true,
   },
   {
     href: "/milk-management",
@@ -105,7 +108,16 @@ export function visibleSpecNavigation(role: RoleName | string | undefined): Spec
       );
   }
   if (isAdmin(role)) {
-    return specNavigation.filter((item) => !item.supervisorOnly);
+    return specNavigation
+      .filter((item) => !item.supervisorOnly || item.adminReview)
+      .map((item) =>
+        item.href === "/activities"
+          ? {
+              ...item,
+              hint: "Review supervisor milk, feed, and incident photos (read-only). Open Incident reports tab for images.",
+            }
+          : item,
+      );
   }
   return [];
 }

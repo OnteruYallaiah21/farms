@@ -11,14 +11,39 @@ export function actorLabel(actor?: Actor | null): string {
   return visiblePersonName(actor.display_name, actor.username) || "Not recorded";
 }
 
+export type RecordMetaTone = "default" | "locked";
+
 export function RecordMetaPanel({
   children,
   className = "",
+  tone = "default",
 }: {
   children: ReactNode;
   className?: string;
+  tone?: RecordMetaTone;
 }) {
-  return <div className={`form-record-meta space-y-1.5 ${className}`.trim()}>{children}</div>;
+  const toneClass = tone === "locked" ? "form-record-meta--locked" : "";
+  return (
+    <div className={`form-record-meta ${toneClass} space-y-1.5 ${className}`.trim()}>{children}</div>
+  );
+}
+
+/** Teal/blue banner: which animal, session, or row the form applies to. */
+export function FormContextBanner({
+  title = "Recording for",
+  children,
+  className = "",
+}: {
+  title?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <p className={`form-meta-context ${className}`.trim()} role="status">
+      <span className="form-meta-context__label">{title}: </span>
+      <span className="form-meta-context__value">{children}</span>
+    </p>
+  );
 }
 
 export function ActorMeta({
@@ -29,11 +54,11 @@ export function ActorMeta({
   actor?: Actor | null;
 }) {
   return (
-    <span className="inline-flex max-w-full items-start gap-1.5 text-sm">
-      <UserRound size={14} className="mt-0.5 shrink-0 text-[#00B2A9]" aria-hidden="true" />
+    <span className="form-meta-actor inline-flex max-w-full items-start gap-1.5 text-sm">
+      <UserRound size={14} className="form-meta-actor__icon mt-0.5 shrink-0" aria-hidden="true" />
       <span className="min-w-0 break-words">
         <span className="font-medium text-[#00313C]">{label}:</span>{" "}
-        <span className="text-[#00786C]">
+        <span className="form-meta-actor__value font-medium">
           {actorLabel(actor)}
           {actor?.username ? ` · ${actor.username}` : ""}
         </span>
@@ -50,11 +75,11 @@ export function TimeMeta({
   value?: string | null;
 }) {
   return (
-    <span className="inline-flex max-w-full items-start gap-1.5 text-sm">
-      <Clock3 size={14} className="mt-0.5 shrink-0 text-[#00B2A9]" aria-hidden="true" />
+    <span className="form-meta-time inline-flex max-w-full items-start gap-1.5 text-sm">
+      <Clock3 size={14} className="form-meta-time__icon mt-0.5 shrink-0" aria-hidden="true" />
       <span className="min-w-0 break-words">
         <span className="font-medium text-[#00313C]">{label}:</span>{" "}
-        <span className="text-[#00786C]">{farmDateTime(value)}</span>
+        <span className="form-meta-time__value font-medium">{farmDateTime(value)}</span>
       </span>
     </span>
   );

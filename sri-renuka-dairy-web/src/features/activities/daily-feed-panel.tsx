@@ -7,8 +7,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionButton } from "@/components/action-button";
 import { PicklistOptions } from "@/components/picklist-options";
 import { CollapsibleSection } from "@/components/collapsible-section";
-import { ActorMeta, RecordMetaPanel, actorLabel, TimeMeta } from "@/components/record-meta";
+import { ActorMeta, FormContextBanner, RecordMetaPanel, actorLabel, TimeMeta } from "@/components/record-meta";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "@/components/status-panel";
+import { FeedEntryEditDialog } from "@/features/supervisor/feed-entry-edit-dialog";
 import { backendPath, clientRequest, nextIdempotencyKey, withIdempotencyKey } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { Animal, FeedEntry } from "@/lib/api/types";
@@ -71,8 +72,14 @@ export function DailyFeedPanel({
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const requestKey = useRef<string | null>(null);
+  const [feedEditEntry, setFeedEditEntry] = useState<FeedEntry | null>(null);
+  const useEditPopup = formOnly && allowTodayEdit;
 
   function loadEntryIntoForm(entry: FeedEntry) {
+    if (useEditPopup) {
+      setFeedEditEntry(entry);
+      return;
+    }
     setAnimalId(entry.animal_id);
     setSession(entry.session);
     setFeedType(entry.feed_type);
@@ -218,6 +225,11 @@ export function DailyFeedPanel({
                 ? "Per buffalo and session for today. Save kilograms (and optional leftover/notes). Today's rows stay editable until the farm day ends."
                 : "Date and feeding time are recorded automatically. Choose the feed type, enter kilograms, then submit. After submit, that feed type stays locked for the animal and session."}
             </p>
+            {formOnly && selectedAnimal ? (
+              <FormContextBanner className="md:col-span-2">
+                {animalLabel(selectedAnimal)} · {displayLabel(session)} · {feedTypeLabel(feedType)} · {farmDate}
+              </FormContextBanner>
+            ) : null}
             <label className="form-label">
               Animal
               <select className={`${inputClass} mt-1 w-full`} value={selectedId} onChange={(event) => setAnimalId(event.target.value)} required>
@@ -293,8 +305,8 @@ export function DailyFeedPanel({
               </p>
             ) : null}
             {lockedPast ? (
-              <RecordMetaPanel className="md:col-span-2">
-                <p className="text-sm font-medium text-[#00B388]">
+              <RecordMetaPanel className="md:col-span-2" tone="locked">
+                <p className="form-record-meta__title">
                   {selectedAnimal ? animalLabel(selectedAnimal) : "This animal"} already has {feedTypeLabel(feedType).toLowerCase()} submitted for {session.toLowerCase()} on {farmDate}. These values are locked.
                 </p>
                 <ActorMeta label="Submitted by" actor={submitted?.submitted_by} />
@@ -326,7 +338,7 @@ export function DailyFeedPanel({
           title={formOnly ? "No feed today yet" : "No feed records yet"}
           message={
             formOnly
-              ? "Today's feeding rows will appear here. Use Edit on a row to change today's feed."
+              ? "Today's feeding rows will appear here. Tap Edit to open a popup and change today's feed."
               : "Submitted animal feeding records will appear here."
           }
         />
@@ -346,6 +358,7 @@ export function DailyFeedPanel({
           />
         </CollapsibleSection>
       )}
+      <FeedEntryEditDialog entry={feedEditEntry} onClose={() => setFeedEditEntry(null)} />
     </div>
   );
 }
@@ -401,6 +414,7 @@ function FeedTable({
                         <button
                           type="button"
                           className="link-contact inline-flex items-center gap-1 text-sm font-medium"
+                          title={`Edit ${entry.animal_no}${entry.animal_name ? ` · ${entry.animal_name}` : ""} · ${displayLabel(entry.session)} · ${feedTypeLabel(entry.feed_type)}`}
                           onClick={() => onEditEntry(entry)}
                         >
                           <Pencil size={14} aria-hidden />

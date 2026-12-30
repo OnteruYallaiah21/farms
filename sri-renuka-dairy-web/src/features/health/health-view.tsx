@@ -10,6 +10,7 @@ import { ActionButton } from "@/components/action-button";
 import { moduleIconColors } from "@/lib/navigation/nav-icon-colors";
 import { PicklistOptions } from "@/components/picklist-options";
 import { CollapsibleSection } from "@/components/collapsible-section";
+import { HerdReportPanel } from "@/features/activities/herd-report-panel";
 import { EmptyPanel, LoadingPanel } from "@/components/status-panel";
 import { backendPath, clientRequest, nextIdempotencyKey, withIdempotencyKey } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
@@ -335,20 +336,32 @@ export function HealthView() {
             </ul>
           )}
         </div>
-        <div>
-          <h2 className="font-serif text-xl text-[#00313C]">Farm incident reports</h2>
-          {incidents.length === 0 ? (
-            <EmptyPanel title="No reports" message="Incident reports from the field will appear here." />
-          ) : (
-            <ul className="mt-3 space-y-2 text-sm text-[#63666A]">
-              {incidents.slice(0, 8).map((report) => (
-                <li key={report.id}>
-                  {displayLabel(report.kind)} · {report.animal_no} · {report.farm_date}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {isReadOnlyAdmin ? (
+          <div className="md:col-span-2">
+            <h2 className="font-serif text-xl text-[#00313C]">Supervisor incident photos</h2>
+            <p className="mt-1 text-sm text-[#63666A]">
+              Open each report to view the image the supervisor uploaded (stored securely; not visible without your login).
+            </p>
+            <div className="mt-4">
+              <HerdReportPanel canSubmit={false} standalone />
+            </div>
+          </div>
+        ) : (
+          <div>
+            <h2 className="font-serif text-xl text-[#00313C]">Farm incident reports</h2>
+            {incidents.length === 0 ? (
+              <EmptyPanel title="No reports" message="Incident reports from the field will appear here." />
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm text-[#63666A]">
+                {incidents.slice(0, 8).map((report) => (
+                  <li key={report.id}>
+                    {displayLabel(report.kind)} · {report.animal_no} · {report.farm_date}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
 
       {treatmentRows.length > 0 ? (

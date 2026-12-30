@@ -5,11 +5,13 @@ import { ImagePlus, Pencil, Receipt, Send, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { ActionButton } from "@/components/action-button";
+import { LabeledField } from "@/components/labeled-field";
 import { PicklistOptions } from "@/components/picklist-options";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { actorLabel } from "@/components/record-meta";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "@/components/status-panel";
 import { BillReceiptLinks } from "@/features/activities/bill-receipt-links";
+import { BillPurchaseEditDialog } from "@/features/supervisor/bill-purchase-edit-dialog";
 import { billReceiptAccept } from "@/lib/api/bill-attachments";
 import { backendPath, clientRequest, nextIdempotencyKey, withIdempotencyKey } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
@@ -40,6 +42,7 @@ export function BillsPanel({
   const queryClient = useQueryClient();
   const [editingBillId, setEditingBillId] = useState<string | null>(null);
   const [editingVersion, setEditingVersion] = useState(1);
+  const [billToEdit, setBillToEdit] = useState<OperatingBill | null>(null);
   const [vendorName, setVendorName] = useState("");
   const [billDate, setBillDate] = useState(todayLocal);
   const [invoiceNo, setInvoiceNo] = useState("");
@@ -73,6 +76,10 @@ export function BillsPanel({
   }
 
   function loadBillForEdit(bill: OperatingBill) {
+    if (purchaseFormMode) {
+      setBillToEdit(bill);
+      return;
+    }
     setEditingBillId(bill.id);
     setEditingVersion(bill.version);
     setVendorName(bill.vendor_name);
@@ -205,7 +212,7 @@ export function BillsPanel({
     <div className="space-y-4">
       {canSubmit ? (
         <CollapsibleSection
-          title={editingBillId ? "Edit purchase" : purchaseFormMode ? "New purchase" : "Enter an expense"}
+          title={purchaseFormMode ? "New purchase" : editingBillId ? "Edit expense" : "Enter an expense"}
           icon={Receipt}
           defaultOpen
         >
@@ -234,44 +241,56 @@ export function BillsPanel({
           >
             <p className="text-sm text-[#63666A] md:col-span-2">
               {purchaseFormMode
-                ? "Submit a new purchase or tap Edit on a row that is still waiting for approval (not approved). You can see every purchase you submitted below."
+                ? "Submit a new purchase below. Tap Edit on a row (not yet approved) — a popup opens to change details or replace the PDF or photo."
                 : "Enter the expense, attach a photo of the bill (JPG, PNG, or PDF up to 10 MB), and submit. You can also type a receipt reference instead of a photo. Any farm admin can approve the bill."}
             </p>
-            <input className={inputClass} value={vendorName} onChange={(event) => setVendorName(event.target.value)} placeholder="Vendor name" required />
-            <label className="form-label">
-              Bill date
-              <input className={`${inputClass} mt-1 w-full`} type="date" value={billDate} onChange={(event) => setBillDate(event.target.value)} required />
-            </label>
-            <input className={inputClass} value={invoiceNo} onChange={(event) => setInvoiceNo(event.target.value)} placeholder="Invoice number" />
-            <select className={inputClass} value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Category">
-              <PicklistOptions list="expenseCategory" />
-            </select>
-            <input className={`${inputClass} md:col-span-2`} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What was purchased" required />
-            <input className={inputClass} value={total} onChange={(event) => setTotal(event.target.value)} placeholder="Total INR" required />
-            <input className={inputClass} value={paid} onChange={(event) => setPaid(event.target.value)} placeholder="Amount paid INR" />
-            <select className={inputClass} value={method} onChange={(event) => setMethod(event.target.value)} aria-label="Payment method">
-              <PicklistOptions list="paymentMethod" />
-            </select>
-            <label className="form-label md:col-span-2">
-              <span className="inline-flex items-center gap-2">
+            <LabeledField label="Vendor name">
+              <input className={inputClass} value={vendorName} onChange={(event) => setVendorName(event.target.value)} required />
+            </LabeledField>
+            <LabeledField label="Bill date">
+              <input className={inputClass} type="date" value={billDate} onChange={(event) => setBillDate(event.target.value)} required />
+            </LabeledField>
+            <LabeledField label="Invoice number">
+              <input className={inputClass} value={invoiceNo} onChange={(event) => setInvoiceNo(event.target.value)} />
+            </LabeledField>
+            <LabeledField label="Category">
+              <select className={inputClass} value={category} onChange={(event) => setCategory(event.target.value)}>
+                <PicklistOptions list="expenseCategory" />
+              </select>
+            </LabeledField>
+            <LabeledField label="Description" className="md:col-span-2">
+              <input className={inputClass} value={description} onChange={(event) => setDescription(event.target.value)} required />
+            </LabeledField>
+            <LabeledField label="Total (₹)">
+              <input className={inputClass} value={total} onChange={(event) => setTotal(event.target.value)} required />
+            </LabeledField>
+            <LabeledField label="Amount paid (₹)">
+              <input className={inputClass} value={paid} onChange={(event) => setPaid(event.target.value)} />
+            </LabeledField>
+            <LabeledField label="Payment method">
+              <select className={inputClass} value={method} onChange={(event) => setMethod(event.target.value)}>
+                <PicklistOptions list="paymentMethod" />
+              </select>
+            </LabeledField>
+            <LabeledField label="Receipt reference" hint="Optional if you attach a bill photo below">
+              <input className={inputClass} value={receiptRef} onChange={(event) => setReceiptRef(event.target.value)} />
+            </LabeledField>
+            <LabeledField label="Bill photo (PDF, JPG, PNG)" className="md:col-span-2">
+              <span className="inline-flex items-center gap-2 text-sm text-[#63666A]">
                 <ImagePlus size={16} className="text-[#00B2A9]" aria-hidden="true" />
-                Bill photo
+                Attach receipt
               </span>
               <input
-                className={`${inputClass} mt-1 w-full`}
+                className={`${inputClass} mt-1`}
                 type="file"
                 accept={billReceiptAccept}
                 onChange={(event) => setReceiptFile(event.target.files?.[0] ?? null)}
               />
               {receiptFile ? <span className="mt-1 block text-xs text-[#63666A]">{receiptFile.name}</span> : null}
-            </label>
-            <input
-              className={inputClass}
-              value={receiptRef}
-              onChange={(event) => setReceiptRef(event.target.value)}
-              placeholder="Receipt reference (optional if photo attached)"
-            />
-            <input className={`${inputClass} md:col-span-2`} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Notes" />
+            </LabeledField>
+            <LabeledField label="Notes" className="md:col-span-2">
+              <input className={inputClass} value={notes} onChange={(event) => setNotes(event.target.value)} />
+            </LabeledField>
             <div className="flex flex-wrap gap-2 md:col-span-2">
               <ActionButton
                 type="submit"
@@ -320,11 +339,12 @@ export function BillsPanel({
           <BillTable
             bills={list}
             compact={purchaseFormMode}
-            editingBillId={editingBillId}
+            editingBillId={purchaseFormMode ? billToEdit?.id : editingBillId}
             onEditBill={purchaseFormMode ? loadBillForEdit : undefined}
           />
         </CollapsibleSection>
       )}
+      <BillPurchaseEditDialog bill={billToEdit} onClose={() => setBillToEdit(null)} />
     </div>
   );
 }
@@ -377,6 +397,7 @@ export function BillTable({
                       <button
                         type="button"
                         className="link-contact inline-flex items-center gap-1 text-sm font-medium"
+                        title={`Edit purchase ${bill.vendor_name} · ${bill.bill_date}`}
                         onClick={() => onEditBill(bill)}
                       >
                         <Pencil size={14} aria-hidden />

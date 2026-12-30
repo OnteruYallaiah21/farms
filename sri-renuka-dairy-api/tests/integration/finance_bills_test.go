@@ -6,6 +6,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"sync"
 	"testing"
 
 	"sri-renuka-dairy-api/tests/harness"
@@ -277,6 +278,77 @@ func getAuthorizedBinary(t *testing.T, url, token string) (int, []byte) {
 		t.Fatal(err)
 	}
 	return resp.StatusCode, payload
+}
+
+func TestAPI_BillDecision_ConcurrentRequests(t *testing.T) {
+	server := harness.StartAPI(t)
+	adminToken := login(t, server.URL, "admin", "Admin123!")
+	operatorToken := login(t, server.URL, "operator", "Operator123!")
+
+	status, body := postJSONBody(t, server.URL+"/api/v1/bills", operatorToken, map[string]any{
+		"vendor_name": "Concurrent Vendor",
+		"bill_date":   "2026-12-25",
+		"category":    "SUPPLY",
+		"description": "Race test bill",
+		"total_inr":   "900.00",
+		"receipt_ref": "RCPT-RACE",
+		"submit":      true,
+	})
+	if status != http.StatusCreated {
+		t.Fatalf("bill status = %d body = %s", status, body)
+	}
+	var created struct {
+		Data struct {
+			ID      string `json:"id"`
+			Version int    `json:"version"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(body), &created); err != nil {
+		t.Fatal(err)
+	}
+
+	type result struct {
+		status int
+		body   string
+	}
+	results := make(chan result, 2)
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		st, payload := postJSONBody(t, server.URL+"/api/v1/bills/"+created.Data.ID+"/decisions", adminToken, map[string]any{
+			"decision":         "approve",
+			"comment":          "Approve concurrent A",
+			"expected_version": created.Data.Version,
+		})
+		results <- result{st, payload}
+	}()
+	go func() {
+		defer wg.Done()
+		st, payload := postJSONBody(t, server.URL+"/api/v1/bills/"+created.Data.ID+"/decisions", adminToken, map[string]any{
+			"decision":         "reject",
+			"comment":          "Reject concurrent B",
+			"expected_version": created.Data.Version,
+		})
+		results <- result{st, payload}
+	}()
+	wg.Wait()
+	close(results)
+
+	var okCount, conflictCount int
+	for r := range results {
+		switch r.status {
+		case http.StatusOK:
+			okCount++
+		case http.StatusConflict:
+			conflictCount++
+		default:
+			t.Fatalf("unexpected decision status %d body=%s", r.status, r.body)
+		}
+	}
+	if okCount != 1 || conflictCount != 1 {
+		t.Fatalf("expected one success and one conflict, got ok=%d conflict=%d", okCount, conflictCount)
+	}
 }
 
 func tinyBillPNG() []byte {

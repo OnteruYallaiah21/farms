@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { ActionButton } from "@/components/action-button";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "@/components/status-panel";
+import { MilkSaleEditDialog } from "@/features/supervisor/milk-sale-edit-dialog";
 import { backendPath, clientRequest, nextIdempotencyKey, withIdempotencyKey } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { MilkCustomer, MilkSale } from "@/lib/api/types";
@@ -70,8 +71,7 @@ export function MilkSalesPanel() {
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editVersion, setEditVersion] = useState(1);
+  const [saleToEdit, setSaleToEdit] = useState<MilkSale | null>(null);
 
   const total = useMemo(() => parseTotal(quantity, rate), [quantity, rate]);
 
@@ -82,20 +82,6 @@ export function MilkSalesPanel() {
     setQuantity("");
     setRate("");
     setNotes("");
-    setEditingId(null);
-    setFormError(null);
-  }
-
-  function loadSaleIntoForm(sale: MilkSale) {
-    setBuyerMode("existing");
-    setCustomerId(sale.customer_id);
-    setQuantity(sale.quantity_litres);
-    setRate(sale.rate_per_litre_inr);
-    setPaymentMethod(sale.payment_method as (typeof paymentMethods)[number]);
-    setNotes(sale.notes ?? "");
-    setEditingId(sale.id);
-    setEditVersion(sale.version);
-    setSavedMessage(null);
     setFormError(null);
   }
 
@@ -119,14 +105,6 @@ export function MilkSalesPanel() {
           body: JSON.stringify(body),
         }),
       ),
-  });
-
-  const updateSale = useMutation({
-    mutationFn: ({ id, body }: { id: string; body: Record<string, string | number> }) =>
-      clientRequest<MilkSale>(backendPath(`milk-sales/${id}`), {
-        method: "PATCH",
-        body: JSON.stringify(body),
-      }),
   });
 
   async function handleSubmit() {
@@ -157,28 +135,14 @@ export function MilkSalesPanel() {
         return;
       }
 
-      if (editingId) {
-        await updateSale.mutateAsync({
-          id: editingId,
-          body: {
-            quantity_litres: quantity.trim(),
-            rate_per_litre_inr: rate.trim(),
-            payment_method: paymentMethod,
-            notes: notes.trim(),
-            version: editVersion,
-          },
-        });
-        setSavedMessage("Sale updated.");
-      } else {
-        await createSale.mutateAsync({
-          customer_id: resolvedCustomerId,
-          quantity_litres: quantity.trim(),
-          rate_per_litre_inr: rate.trim(),
-          payment_method: paymentMethod,
-          notes: notes.trim(),
-        });
-        setSavedMessage("Sale recorded.");
-      }
+      await createSale.mutateAsync({
+        customer_id: resolvedCustomerId,
+        quantity_litres: quantity.trim(),
+        rate_per_litre_inr: rate.trim(),
+        payment_method: paymentMethod,
+        notes: notes.trim(),
+      });
+      setSavedMessage("Sale recorded.");
       await queryClient.invalidateQueries({ queryKey: ["milk-sales", farmDate] });
       resetForm();
     } catch (error) {
@@ -192,7 +156,7 @@ export function MilkSalesPanel() {
     }
   }
 
-  const pending = createCustomer.isPending || createSale.isPending || updateSale.isPending;
+  const pending = createCustomer.isPending || createSale.isPending;
 
   if (customers.isLoading || sales.isLoading) {
     return <LoadingPanel message="Loading buyers and today's sales…" />;
@@ -227,7 +191,6 @@ export function MilkSalesPanel() {
               name="buyerMode"
               checked={buyerMode === "new"}
               onChange={() => setBuyerMode("new")}
-              disabled={Boolean(editingId)}
             />
             New buyer (name &amp; phone)
           </label>
@@ -236,12 +199,7 @@ export function MilkSalesPanel() {
         {buyerMode === "existing" ? (
           <label className="form-field block">
             <span>Buyer</span>
-            <select
-              className={inputClass}
-              value={selectedCustomerId}
-              onChange={(e) => setCustomerId(e.target.value)}
-              disabled={Boolean(editingId)}
-            >
+            <select className={inputClass} value={selectedCustomerId} onChange={(e) => setCustomerId(e.target.value)}>
               <option value="">Select buyer</option>
               {customerList.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -308,13 +266,8 @@ export function MilkSalesPanel() {
 
         <div className="mt-4 flex flex-wrap gap-3">
           <ActionButton icon={Send} onClick={handleSubmit} disabled={pending}>
-            {editingId ? "Update sale" : "Save sale"}
+            Save sale
           </ActionButton>
-          {editingId ? (
-            <ActionButton className="btn btn-secondary" onClick={resetForm}>
-              Cancel edit
-            </ActionButton>
-          ) : null}
         </div>
       </CollapsibleSection>
 
@@ -351,7 +304,8 @@ export function MilkSalesPanel() {
                       <button
                         type="button"
                         className="inline-flex items-center gap-1 text-sm font-medium text-[#00B2A9]"
-                        onClick={() => loadSaleIntoForm(sale)}
+                        title={`Edit sale for ${sale.customer_name}`}
+                        onClick={() => setSaleToEdit(sale)}
                       >
                         <Pencil className="h-4 w-4" aria-hidden />
                         Edit
@@ -364,6 +318,7 @@ export function MilkSalesPanel() {
           </div>
         </CollapsibleSection>
       )}
+      <MilkSaleEditDialog sale={saleToEdit} farmDate={farmDate} onClose={() => setSaleToEdit(null)} />
     </div>
   );
 }

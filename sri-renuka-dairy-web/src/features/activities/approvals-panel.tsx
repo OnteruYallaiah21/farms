@@ -5,11 +5,12 @@ import { Check, ClipboardCheck, Receipt, RotateCcw, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { ActionButton } from "@/components/action-button";
+import { LabeledField } from "@/components/labeled-field";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { ActorMeta, actorLabel, TimeMeta } from "@/components/record-meta";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "@/components/status-panel";
+import { BillAttachmentPreview } from "@/features/activities/bill-attachment-preview";
 import { BillReceiptLinks } from "@/features/activities/bill-receipt-links";
-import { billAttachmentPath } from "@/lib/api/bill-attachments";
 import { backendPath, clientRequest, nextIdempotencyKey, withIdempotencyKey } from "@/lib/api/client";
 import type { AnimalChangeRequest, OperatingBill } from "@/lib/api/types";
 import { barreFieldCaption } from "@/lib/breeds/breed-labels";
@@ -179,14 +180,15 @@ export function ApprovalsPanel() {
                 {formatBreedLabel(selectedChange.proposed_value.breed)}
               </p>
             </div>
-            <textarea
-              className={`${inputClass} min-h-24 w-full`}
-              value={changeComment}
-              onChange={(event) => setChangeComment(event.target.value)}
-              placeholder="Required decision comment"
-              required
-              minLength={3}
-            />
+            <LabeledField label="Decision comment" hint={`Required for animal ${selectedChange.animal_no}`}>
+              <textarea
+                className={`${inputClass} min-h-24 w-full`}
+                value={changeComment}
+                onChange={(event) => setChangeComment(event.target.value)}
+                required
+                minLength={3}
+              />
+            </LabeledField>
             <div className="flex flex-wrap gap-2">
               <ActionButton type="button" icon={Check} loading={decideChange.isPending} loadingLabel="Saving…" className="btn btn-primary" onClick={() => decideChange.mutate("approve")}>
                 Approve correction
@@ -244,25 +246,13 @@ export function ApprovalsPanel() {
             <p className="text-sm text-[#63666A]">
               {selected.description} · ₹{selected.total_inr} · receipt {selected.receipt_ref || "—"}. Any farm admin can approve this bill.
             </p>
-            {selected.attachments
-              ?.filter((file) => file.media_type.startsWith("image/"))
-              .map((file) => (
-                <a
-                  key={file.id}
-                  href={billAttachmentPath(selected.id, file.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block max-w-md"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={billAttachmentPath(selected.id, file.id)}
-                    alt={`Bill receipt ${file.name}`}
-                    className="max-h-64 w-full rounded-2xl border border-[rgb(136_139_141_/_0.3)] object-contain"
-                  />
-                </a>
-              ))}
-            <BillReceiptLinks billId={selected.id} attachments={selected.attachments} />
+            {selected.attachments?.length ? (
+              selected.attachments.map((file) => (
+                <BillAttachmentPreview key={file.id} billId={selected.id} file={file} />
+              ))
+            ) : (
+              <p className="text-sm text-[#63666A]">No receipt file attached — return the bill to the supervisor if a PDF or photo is required.</p>
+            )}
             <ActorMeta label="Submitted by" actor={selected.submitted_by} />
             <TimeMeta label="Submitted at" value={selected.submitted_at} />
             <p className="text-sm text-[#63666A]">
@@ -272,14 +262,15 @@ export function ApprovalsPanel() {
               {selected.bill_date ? ` · bill date ${selected.bill_date}` : ""}
               {` · ${displayLabel(selected.category)}`}
             </p>
-            <textarea
-              className={`${inputClass} min-h-24 w-full`}
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              placeholder="Required decision comment"
-              required
-              minLength={3}
-            />
+            <LabeledField label="Decision comment" hint={`Required for ${selected.vendor_name} — approve, return, or reject`}>
+              <textarea
+                className={`${inputClass} min-h-24 w-full`}
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+                required
+                minLength={3}
+              />
+            </LabeledField>
             <div className="flex flex-wrap gap-2">
               <ActionButton type="button" icon={Check} loading={decide.isPending} loadingLabel="Saving…" className="btn btn-primary" onClick={() => decide.mutate("approve")}>
                 Approve

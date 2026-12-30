@@ -7,8 +7,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionButton } from "@/components/action-button";
 import { PicklistOptions } from "@/components/picklist-options";
 import { CollapsibleSection } from "@/components/collapsible-section";
-import { ActorMeta, RecordMetaPanel, actorLabel, TimeMeta } from "@/components/record-meta";
+import { ActorMeta, FormContextBanner, RecordMetaPanel, actorLabel, TimeMeta } from "@/components/record-meta";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "@/components/status-panel";
+import { MilkEntryEditDialog } from "@/features/supervisor/milk-entry-edit-dialog";
 import { backendPath, clientRequest, nextIdempotencyKey, withIdempotencyKey } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { Animal, MilkEntry } from "@/lib/api/types";
@@ -65,8 +66,14 @@ export function DailyMilkPanel({
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const startKey = useRef<string | null>(null);
   const requestKey = useRef<string | null>(null);
+  const [milkEditEntry, setMilkEditEntry] = useState<MilkEntry | null>(null);
+  const useEditPopup = formOnly && allowTodayEdit;
 
   function loadEntryIntoForm(entry: MilkEntry) {
+    if (useEditPopup) {
+      setMilkEditEntry(entry);
+      return;
+    }
     setAnimalId(entry.animal_id);
     setSession(entry.session);
     setFormError(null);
@@ -236,6 +243,11 @@ export function DailyMilkPanel({
             <select className={inputClass} value={session} onChange={(event) => setSession(event.target.value)}>
               <PicklistOptions list="session" />
             </select>
+            {formOnly && selectedAnimal ? (
+              <FormContextBanner className="md:col-span-2">
+                {animalLabel(selectedAnimal)} · {displayLabel(session)} · {farmDate}
+              </FormContextBanner>
+            ) : null}
             <p className="text-sm text-[#63666A] md:col-span-2">
               Today {farmDate}. Milking start {started || submitted ? farmClock((started ?? submitted)?.milking_started_at) : "not started"}. Milk collected {submitted ? farmClock(submitted.collected_at) : started ? "waiting" : "—"}.
             </p>
@@ -244,8 +256,8 @@ export function DailyMilkPanel({
                 Today's {session.toLowerCase()} milk is saved. Change litres, fat, or temperature below and save again if needed.
               </p>
             ) : submitted && !allowTodayEdit ? (
-              <RecordMetaPanel className="md:col-span-2">
-                <p className="text-sm font-medium text-[#00B388]">
+              <RecordMetaPanel className="md:col-span-2" tone="locked">
+                <p className="form-record-meta__title">
                   {selectedAnimal ? animalLabel(selectedAnimal) : "This buffalo"} already has a submitted {session.toLowerCase()} milk record for {farmDate}. These values are locked.
                 </p>
                 <ActorMeta label="Started by" actor={submitted.started_by} />
@@ -340,7 +352,7 @@ export function DailyMilkPanel({
           title={formOnly ? "No milk today yet" : "No milk records yet"}
           message={
             formOnly
-              ? "Today's saved milk rows will appear here. Use Edit on a row to change litres, fat, or temperature."
+              ? "Today's saved milk rows will appear here. Tap Edit to open a popup and change litres, fat, or temperature."
               : "Started and submitted buffalo milk records will appear here."
           }
         />
@@ -362,6 +374,7 @@ export function DailyMilkPanel({
           />
         </CollapsibleSection>
       )}
+      <MilkEntryEditDialog entry={milkEditEntry} onClose={() => setMilkEditEntry(null)} />
     </div>
   );
 }
@@ -419,6 +432,7 @@ function MilkTable({
                         <button
                           type="button"
                           className="link-contact inline-flex items-center gap-1 text-sm font-medium"
+                          title={`Edit ${entry.animal_no}${entry.animal_name ? ` · ${entry.animal_name}` : ""} · ${displayLabel(entry.session)}`}
                           onClick={() => onEditEntry(entry)}
                         >
                           <Pencil size={14} aria-hidden />
