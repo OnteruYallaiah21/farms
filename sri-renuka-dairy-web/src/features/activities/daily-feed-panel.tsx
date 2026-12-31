@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionButton } from "@/components/action-button";
 import { PicklistOptions } from "@/components/picklist-options";
 import { CollapsibleSection } from "@/components/collapsible-section";
+import { DecimalSelect } from "@/components/decimal-select";
 import { ActorMeta, FormContextBanner, RecordMetaPanel, actorLabel, TimeMeta } from "@/components/record-meta";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "@/components/status-panel";
 import { FeedEntryEditDialog } from "@/features/supervisor/feed-entry-edit-dialog";
@@ -81,7 +82,9 @@ export function DailyFeedPanel({
   const [feedName, setFeedName] = useState("");
   const [quantity, setQuantity] = useState("");
   const [leftover, setLeftover] = useState("");
+  const [animalCondition, setAnimalCondition] = useState<"NORMAL" | "ABNORMAL">("NORMAL");
   const [notes, setNotes] = useState("");
+  const [formResetKey, setFormResetKey] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const requestKey = useRef<string | null>(null);
@@ -101,6 +104,8 @@ export function DailyFeedPanel({
     setQuantity(entry.quantity_kg ?? "");
     setLeftover(entry.leftover_kg ?? "");
     setNotes(entry.notes ?? "");
+    setAnimalCondition(entry.notes?.trim() ? "ABNORMAL" : "NORMAL");
+    setFormResetKey((n) => n + 1);
     if (entry.feed_type === "OTHER") {
       setFeedName(entry.feed_name ?? "");
     } else {
@@ -128,6 +133,7 @@ export function DailyFeedPanel({
       setQuantity(submitted.quantity_kg ?? "");
       setLeftover(submitted.leftover_kg ?? "");
       setNotes(submitted.notes ?? "");
+      setAnimalCondition(submitted.notes?.trim() ? "ABNORMAL" : "NORMAL");
       if (submitted.feed_type === "OTHER") {
         setFeedName(submitted.feed_name ?? "");
       }
@@ -137,6 +143,7 @@ export function DailyFeedPanel({
       setQuantity("");
       setLeftover("");
       setNotes("");
+      setAnimalCondition("NORMAL");
     }
   }, [editToday, submitted, selectedId, session, feedType]);
 
@@ -145,6 +152,7 @@ export function DailyFeedPanel({
       if (!requestKey.current) {
         requestKey.current = nextIdempotencyKey();
       }
+      const resolvedNotes = animalCondition === "ABNORMAL" ? notes.trim() || undefined : undefined;
       return clientRequest<FeedEntry>(
         backendPath("feed-entries"),
         withIdempotencyKey(requestKey.current, {
@@ -156,7 +164,7 @@ export function DailyFeedPanel({
             feed_name: feedType === "OTHER" ? feedName : undefined,
             quantity_kg: quantity,
             leftover_kg: leftover || undefined,
-            notes: notes || undefined,
+            notes: resolvedNotes,
           }),
         }),
       );
@@ -167,6 +175,7 @@ export function DailyFeedPanel({
         setQuantity(result.data.quantity_kg ?? "");
         setLeftover(result.data.leftover_kg ?? "");
         setNotes(result.data.notes ?? "");
+        setAnimalCondition(result.data.notes?.trim() ? "ABNORMAL" : "NORMAL");
         if (result.data.feed_type === "OTHER") {
           setFeedName(result.data.feed_name ?? "");
         }
@@ -174,7 +183,9 @@ export function DailyFeedPanel({
         setQuantity("");
         setLeftover("");
         setNotes("");
+        setAnimalCondition("NORMAL");
         setFeedName("");
+        setFormResetKey((n) => n + 1);
       }
       setFormError(null);
       setSavedMessage(
@@ -263,7 +274,15 @@ export function DailyFeedPanel({
             ) : null}
             <label className="form-label">
               Animal
-              <select className={`${inputClass} mt-1 w-full`} value={selectedId} onChange={(event) => setAnimalId(event.target.value)} required>
+              <select
+                className={`${inputClass} mt-1 w-full`}
+                value={selectedId}
+                onChange={(event) => {
+                  setAnimalId(event.target.value);
+                  setFormResetKey((n) => n + 1);
+                }}
+                required
+              >
                 {feedAnimals.map((animal) => (
                   <option key={animal.id} value={animal.id}>
                     {animalLabel(animal)}
@@ -273,47 +292,101 @@ export function DailyFeedPanel({
             </label>
             <label className="form-label">
               Session
-              <select className={`${inputClass} mt-1 w-full`} value={session} onChange={(event) => setSession(event.target.value)}>
+              <select
+                className={`${inputClass} mt-1 w-full`}
+                value={session}
+                onChange={(event) => {
+                  setSession(event.target.value);
+                  setFormResetKey((n) => n + 1);
+                }}
+              >
                 <PicklistOptions list="session" />
               </select>
             </label>
             <label className="form-label">
               Feed type
-              <select className={`${inputClass} mt-1 w-full`} value={feedType} onChange={(event) => setFeedType(event.target.value)}>
+              <select
+                className={`${inputClass} mt-1 w-full`}
+                value={feedType}
+                onChange={(event) => {
+                  setFeedType(event.target.value);
+                  setFormResetKey((n) => n + 1);
+                }}
+              >
                 <PicklistOptions list="feedType" />
               </select>
             </label>
+            <div className="form-label">
+              <span>Quantity kg</span>
+              <div className="mt-1">
+                <DecimalSelect
+                  key={`feed-qty-${formResetKey}`}
+                  value={quantity}
+                  onChange={setQuantity}
+                  min={0}
+                  max={30}
+                  step={0.5}
+                  decimals={1}
+                  placeholder="Select kg"
+                  suffix="kg"
+                  ariaLabel="Quantity in kg"
+                  className={`${inputClass} w-full`}
+                  required
+                  disabled={!canEditFields}
+                  allowOther
+                  otherPlaceholder="Enter kg (e.g. 2.25)"
+                />
+              </div>
+            </div>
+            <div className="form-label">
+              <span>Leftover kg</span>
+              <div className="mt-1">
+                <DecimalSelect
+                  key={`feed-leftover-${formResetKey}`}
+                  value={leftover}
+                  onChange={setLeftover}
+                  min={0}
+                  max={15}
+                  step={0.5}
+                  decimals={1}
+                  placeholder="Select leftover"
+                  suffix="kg"
+                  ariaLabel="Leftover in kg"
+                  className={`${inputClass} w-full`}
+                  disabled={!canEditFields}
+                  allowOther
+                  otherPlaceholder="Enter leftover kg (e.g. 0.75)"
+                />
+              </div>
+            </div>
             <label className="form-label">
-              Quantity kg
-              <input
+              Animal condition
+              <select
                 className={`${inputClass} mt-1 w-full`}
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-                placeholder="How many kg"
-                required
+                value={animalCondition}
                 disabled={!canEditFields}
-              />
+                onChange={(event) => {
+                  const next = event.target.value as "NORMAL" | "ABNORMAL";
+                  setAnimalCondition(next);
+                  setNotes("");
+                }}
+              >
+                <option value="NORMAL">Normal (సాధారణం)</option>
+                <option value="ABNORMAL">Abnormal (అసాధారణం)</option>
+              </select>
             </label>
-            <label className="form-label">
-              Leftover kg
-              <input
-                className={`${inputClass} mt-1 w-full`}
-                value={leftover}
-                onChange={(event) => setLeftover(event.target.value)}
-                placeholder="Optional leftover"
-                disabled={!canEditFields}
-              />
-            </label>
-            <label className="form-label md:col-span-2">
-              Notes
-              <input
-                className={`${inputClass} mt-1 w-full`}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="Optional feeding notes"
-                disabled={!canEditFields}
-              />
-            </label>
+            {animalCondition === "ABNORMAL" ? (
+              <label className="form-label md:col-span-2">
+                Notes
+                <input
+                  className={`${inputClass} mt-1 w-full`}
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  placeholder="Enter abnormal condition notes"
+                  disabled={!canEditFields}
+                />
+              </label>
+            ) : null}
             {feedType === "OTHER" ? (
               <label className="form-label md:col-span-2">
                 Other feed name

@@ -88,7 +88,7 @@ export function Animal360SearchSection({ arrivals }: { arrivals: AnimalArrival[]
             className="form-control"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search barre / buffalo number (e.g. BF-001), ear tag, or name · బర్రు నంబర్"
+            placeholder="Search barre / buffalo number (e.g. BF-001), ear tag, or name · బర్రె నంబర్"
             autoComplete="off"
           />
         </label>

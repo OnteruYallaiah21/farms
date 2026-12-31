@@ -164,7 +164,7 @@ export function HealthView() {
       />
 
       <section className="space-y-3">
-        <h2 className="font-serif text-xl text-[#00313C]">Active holds · చురుకైన నిలుపుదల</h2>
+        <h2 className="font-serif text-xl text-[#00313C]">Active holds · ప్రస్తుత నిలుపుదలలు</h2>
         {holds.length === 0 ? (
           <p className="text-sm text-[#63666A]">No active health holds.</p>
         ) : (

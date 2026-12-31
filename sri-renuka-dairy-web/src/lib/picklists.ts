@@ -36,7 +36,7 @@ function item(value: string, en: string, te: string): PicklistItem {
 
 export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
   species: [
-    item("BUFFALO", "Buffalo", "బర్రు"),
+    item("BUFFALO", "Buffalo", "బర్రె"),
     item("CATTLE", "Cattle", "ఆవు"),
   ],
   sex: [
@@ -53,9 +53,9 @@ export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
     item("BORN_HERE", "Born here", "ఇక్కడ పుట్టిన"),
   ],
   milkEligibility: [
-    item("PENDING", "Milk pending", "పాలు ఇంకా నిర్ణయించలేదు"),
-    item("ELIGIBLE", "Milk eligible", "పాలు ఇవ్వదగిన"),
-    item("HELD", "Milk held", "పాలు నిలుపుదల"),
+    item("PENDING", "Non-milking", "పాలు ఇవ్వని"),
+    item("ELIGIBLE", "Milking", "పాలు ఇచ్చే"),
+    item("HELD", "Milk held", "పాల నిలుపుదల"),
   ],
   expenseCategory: [
     item("FEED", "Feed", "దాణా"),
@@ -75,7 +75,7 @@ export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
     item("VET", "Vet", "పశు వైద్యం"),
     item("LABOUR", "Labour", "కూలీ"),
     item("TRANSPORT", "Transport", "రవాణా"),
-    item("UTILITIES", "Utilities", "వಿದ్యుత్ / నీరు"),
+    item("UTILITIES", "Utilities", "విద్యుత్ / నీరు"),
     item("OTHER", "Other", "ఇతర"),
   ],
   paymentMethod: [
@@ -92,13 +92,13 @@ export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
   ],
   feedIntake: [
     item("NORMAL", "Normal", "సాధారణం"),
-    item("LESS_THAN_USUAL", "Less than usual", "సాధారణ కంటే తక్కువ"),
+    item("LESS_THAN_USUAL", "Less than usual", "సాధారణం కంటే తక్కువ"),
     item("NOT_EATING", "Not eating", "తినడం లేదు"),
     item("NOT_OBSERVED", "Not observed", "గమనించలేదు"),
   ],
   waterIntake: [
     item("NORMAL", "Normal", "సాధారణం"),
-    item("LESS_THAN_USUAL", "Less than usual", "సాధారణ కంటే తక్కువ"),
+    item("LESS_THAN_USUAL", "Less than usual", "సాధారణం కంటే తక్కువ"),
     item("EXCESSIVE", "Excessive", "ఎక్కువ"),
     item("NOT_OBSERVED", "Not observed", "గమనించలేదు"),
   ],
@@ -111,7 +111,7 @@ export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
   ],
   herdReportKind: [
     item("INCIDENT", "Health issue", "ఆరోగ్య సమస్య"),
-    item("BIRTH", "Birth", "పుట్టిన"),
+    item("BIRTH", "Birth", "జననం"),
     item("DEATH", "Death", "మరణం"),
   ],
   animalStatus: [
@@ -140,8 +140,8 @@ export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
     item("OPERATOR", "Supervisor", "సూపర్‌వైజర్"),
   ],
   feedType: [
-    item("DRY_FODDER", "Dry fodder", "ఎండిన పచ్చి"),
-    item("GREEN_FODDER", "Green fodder", "పచ్చి పచ్చిక"),
+    item("DRY_FODDER", "Dry fodder", "ఎండు మేత"),
+    item("GREEN_FODDER", "Green fodder", "పచ్చి మేత"),
     item("CONCENTRATE", "Concentrate", "మిశ్రమ దాణా"),
     item("MINERAL_MIX", "Mineral mix", "మినరల్ మిశ్రమం"),
     item("OTHER", "Other feed", "ఇతర దాణా"),
@@ -150,22 +150,22 @@ export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
     item("HOUSEHOLD", "Household", "గృహ వినియోగం"),
     item("DAIRY", "Dairy", "పాల షాపు / డైరీ"),
     item("COLLECTION_CENTRE", "Collection centre", "సేకరణ కేంద్రం"),
-    item("OTHER", "Other buyer", "ఇతర కొనుగోలుదారు"),
+    item("OTHER", "Other customer", "ఇతర కొనుగోలుదారు"),
   ],
   farmStatus: [
     item("ACTIVE", "Active", "సక్రియం"),
     item("INACTIVE", "Inactive", "నిష్క్రియం"),
   ],
   healthRestrictionKind: [
-    item("MILK", "Milk hold", "పాలు నిలుపుదల"),
+    item("MILK", "Milk hold", "పాల నిలుపుదల"),
     item("MOVEMENT", "Movement hold", "కదలిక నిలుపుదల"),
     item("GENERAL", "General care", "సాధారణ సంరక్షణ"),
   ],
   buffaloBreed: [
-    item("Murrah", "Murrah", "ముర్రా బర్రు"),
-    item("Natu / Desi", "Natu / Desi", "నాటు గేదె · చిన్న దూడ"),
-    item("Jaffarabadi", "Jaffarabadi", "జాఫ్రాబాదీ బర్రు"),
-    item("Mehsana", "Mehsana", "మెహసానా బర్రు"),
+    item("Murrah", "Murrah", "ముర్రా బర్రె"),
+    item("Natu / Desi", "Natu / Desi", "నాటు గేదె"),
+    item("Jaffarabadi", "Jaffarabadi", "జాఫ్రాబాదీ బర్రె"),
+    item("Mehsana", "Mehsana", "మెహసానా బర్రె"),
   ],
 };
 

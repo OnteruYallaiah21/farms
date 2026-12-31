@@ -7,7 +7,7 @@ export function SupervisorMilkSalesEntryView() {
   return (
     <SupervisorEntryShell
       title="Milk selling"
-      description="Record who bought milk today, litres, rate per litre, and how they paid. Buyer phone and name are saved for next time."
+      description="Record who bought milk today, litres, rate per litre, and how they paid. Customer phone and name are saved for next time."
     >
       <MilkSalesPanel />
     </SupervisorEntryShell>

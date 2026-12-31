@@ -5,6 +5,7 @@ import { Send } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { ActionButton } from "@/components/action-button";
+import { DecimalSelect } from "@/components/decimal-select";
 import {
   EditModalField,
   EditModalFooter,
@@ -32,6 +33,7 @@ export function FeedEntryEditDialog({
   const idBase = useId();
   const [quantity, setQuantity] = useState("");
   const [leftover, setLeftover] = useState("");
+  const [animalCondition, setAnimalCondition] = useState<"NORMAL" | "ABNORMAL">("NORMAL");
   const [notes, setNotes] = useState("");
   const [feedName, setFeedName] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -43,6 +45,7 @@ export function FeedEntryEditDialog({
     setQuantity(entry.quantity_kg ?? "");
     setLeftover(entry.leftover_kg ?? "");
     setNotes(entry.notes ?? "");
+    setAnimalCondition(entry.notes?.trim() ? "ABNORMAL" : "NORMAL");
     setFeedName(entry.feed_type === "OTHER" ? entry.feed_name ?? "" : "");
     setFormError(null);
     requestKey.current = null;
@@ -64,7 +67,7 @@ export function FeedEntryEditDialog({
             feed_name: target.feed_type === "OTHER" ? feedName : undefined,
             quantity_kg: quantity,
             leftover_kg: leftover || undefined,
-            notes: notes || undefined,
+            notes: animalCondition === "ABNORMAL" ? notes.trim() || undefined : undefined,
           }),
         }),
       );
@@ -119,30 +122,66 @@ export function FeedEntryEditDialog({
           </EditModalField>
         ) : null}
         <EditModalField label="Quantity (kg)" htmlFor={`${idBase}-qty`}>
-          <input
+          <DecimalSelect
+            key={`edit-feed-qty-${entry.id}`}
             id={`${idBase}-qty`}
-            className={editModalInputClass}
             value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
+            onChange={setQuantity}
+            min={0}
+            max={30}
+            step={0.5}
+            decimals={1}
+            placeholder="Select kg"
+            suffix="kg"
+            className={editModalInputClass}
             required
+            allowOther
+            otherPlaceholder="Enter kg (e.g. 2.25)"
           />
         </EditModalField>
         <EditModalField label="Leftover (kg)" htmlFor={`${idBase}-left`}>
-          <input
+          <DecimalSelect
+            key={`edit-feed-left-${entry.id}`}
             id={`${idBase}-left`}
-            className={editModalInputClass}
             value={leftover}
-            onChange={(e) => setLeftover(e.target.value)}
-          />
-        </EditModalField>
-        <EditModalField label="Notes" htmlFor={`${idBase}-notes`} className={editModalSpan2}>
-          <input
-            id={`${idBase}-notes`}
+            onChange={setLeftover}
+            min={0}
+            max={15}
+            step={0.5}
+            decimals={1}
+            placeholder="Select leftover"
+            suffix="kg"
             className={editModalInputClass}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            allowOther
+            otherPlaceholder="Enter leftover kg (e.g. 0.75)"
           />
         </EditModalField>
+        <EditModalField label="Animal condition" htmlFor={`${idBase}-condition`} className={editModalSpan2}>
+          <select
+            id={`${idBase}-condition`}
+            className={editModalInputClass}
+            value={animalCondition}
+            onChange={(e) => {
+              const next = e.target.value as "NORMAL" | "ABNORMAL";
+              setAnimalCondition(next);
+              setNotes("");
+            }}
+          >
+            <option value="NORMAL">Normal (సాధారణం)</option>
+            <option value="ABNORMAL">Abnormal (అసాధారణం)</option>
+          </select>
+        </EditModalField>
+        {animalCondition === "ABNORMAL" ? (
+          <EditModalField label="Notes" htmlFor={`${idBase}-notes`} className={editModalSpan2}>
+            <input
+              id={`${idBase}-notes`}
+              className={editModalInputClass}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Enter abnormal condition notes"
+            />
+          </EditModalField>
+        ) : null}
         {formError ? <p className={`${editModalSpan2} text-xs text-[#9b3d2f]`}>{formError}</p> : null}
         <EditModalFooter>
           <ActionButton type="submit" icon={Send} loading={submitEntry.isPending} loadingLabel="Saving…" className="btn btn-primary">

@@ -1,15 +1,39 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeIndianRupee, IdCard, Save } from "lucide-react";
+import {
+  Baby,
+  BadgeIndianRupee,
+  Cake,
+  Calendar,
+  CalendarCheck,
+  Clock,
+  CreditCard,
+  FileText,
+  IdCard,
+  IndianRupee,
+  Layers,
+  MapPin,
+  Milk,
+  Palette,
+  PawPrint,
+  Save,
+  Scale,
+  ScanSearch,
+  Sparkles,
+  Store,
+  Tag,
+  Truck,
+  UserRound,
+  Wallet,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import {
   ageAtDate,
   dobFromAge,
   parseNonNegativeInt,
-  yearMonthToYmd,
-  ymdToYearMonth,
 } from "@/lib/animals/age-dob";
 
 import { ActionButton } from "@/components/action-button";
@@ -35,13 +59,87 @@ function isRegistrationShed(shed: Shed): boolean {
   return !/calf\s*pen/i.test(shed.name);
 }
 
-function FieldLabel({ label, children }: { label: string; children: React.ReactNode }) {
+function formatAgeLabel(dobYmd: string, asOfYmd: string): string {
+  if (!dobYmd || !asOfYmd) {
+    return "";
+  }
+  const { years, months } = ageAtDate(dobYmd, asOfYmd);
+  const y = parseNonNegativeInt(years);
+  const m = parseNonNegativeInt(months);
+  const totalMonths = y * 12 + m;
+  if (totalMonths === 0) {
+    return "Less than 1 month";
+  }
+  const parts: string[] = [];
+  if (y > 0) parts.push(`${y} ${y === 1 ? "year" : "years"}`);
+  if (m > 0) parts.push(`${m} ${m === 1 ? "month" : "months"}`);
+  return `${parts.join(" ")} (${totalMonths} ${totalMonths === 1 ? "month" : "months"})`;
+}
+
+type FieldTone = {
+  text: string;
+  badge: string;
+};
+
+const fieldTones = {
+  teal: { text: "text-[#00695C]", badge: "bg-[#E6F5F3] text-[#00786C]" },
+  indigo: { text: "text-[#3730A3]", badge: "bg-[#EEF2FF] text-[#4338CA]" },
+  sky: { text: "text-[#0369A1]", badge: "bg-[#E0F2FE] text-[#0284C7]" },
+  emerald: { text: "text-[#047857]", badge: "bg-[#ECFDF5] text-[#059669]" },
+  violet: { text: "text-[#6D28D9]", badge: "bg-[#F5F3FF] text-[#7C3AED]" },
+  amber: { text: "text-[#B45309]", badge: "bg-[#FFFBEB] text-[#D97706]" },
+  blue: { text: "text-[#1D4ED8]", badge: "bg-[#EFF6FF] text-[#2563EB]" },
+  rose: { text: "text-[#BE123C]", badge: "bg-[#FFF1F2] text-[#E11D48]" },
+  fuchsia: { text: "text-[#A21CAF]", badge: "bg-[#FDF4FF] text-[#C026D3]" },
+  cyan: { text: "text-[#0E7490]", badge: "bg-[#ECFEFF] text-[#0891B2]" },
+  orange: { text: "text-[#C2410C]", badge: "bg-[#FFF7ED] text-[#EA580C]" },
+  slate: { text: "text-[#334155]", badge: "bg-[#F1F5F9] text-[#475569]" },
+} satisfies Record<string, FieldTone>;
+
+function ColoredFieldHeading({
+  label,
+  icon: Icon,
+  tone,
+}: {
+  label: string;
+  icon: LucideIcon;
+  tone: FieldTone;
+}) {
   return (
-    <label className="form-label block space-y-1">
-      <span className="text-sm font-medium text-[#00313C]">{label}</span>
+    <span className={`inline-flex items-center gap-2 text-sm font-semibold ${tone.text}`}>
+      <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${tone.badge}`}>
+        <Icon size={14} aria-hidden />
+      </span>
+      <span>{label}</span>
+    </span>
+  );
+}
+
+function FieldLabel({
+  label,
+  icon,
+  tone,
+  children,
+}: {
+  label: string;
+  icon?: LucideIcon;
+  tone?: FieldTone;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="form-label block space-y-1.5">
+      {icon && tone ? (
+        <ColoredFieldHeading label={label} icon={IconOrFallback(icon)} tone={tone} />
+      ) : (
+        <span className="text-sm font-medium text-[#00313C]">{label}</span>
+      )}
       {children}
     </label>
   );
+}
+
+function IconOrFallback(icon: LucideIcon): LucideIcon {
+  return icon;
 }
 
 export function AnimalRegistrationPanel() {
@@ -56,11 +154,7 @@ export function AnimalRegistrationPanel() {
   const [species, setSpecies] = useState("BUFFALO");
   const [sex, setSex] = useState("FEMALE");
   const [breed, setBreed] = useState("");
-  const [lifeStage, setLifeStage] = useState("ADULT");
   const [dob, setDob] = useState("");
-  const [ageYears, setAgeYears] = useState("");
-  const [ageMonths, setAgeMonths] = useState("");
-  const [birthMonth, setBirthMonth] = useState("");
   const [origin, setOrigin] = useState("PURCHASED");
   const [arrivalDate, setArrivalDate] = useState(todayLocal);
   const [colour, setColour] = useState("");
@@ -75,117 +169,63 @@ export function AnimalRegistrationPanel() {
   const [transportCost, setTransportCost] = useState("");
   const [paidAmount, setPaidAmount] = useState("");
   const [paidMethod, setPaidMethod] = useState("CASH");
+  const [includeCalf, setIncludeCalf] = useState(true);
+  const [calfName, setCalfName] = useState("");
+  const [calfEarTag, setCalfEarTag] = useState("");
+  const [calfSex, setCalfSex] = useState("FEMALE");
+  const [calfOrigin, setCalfOrigin] = useState("BORN_HERE");
+  const [calfDob, setCalfDob] = useState("");
+  const [calfAgeMonths, setCalfAgeMonths] = useState("");
+  const [calfColour, setCalfColour] = useState("");
+  const [calfMarks, setCalfMarks] = useState("");
+  const [calfWeight, setCalfWeight] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const animalRequestKey = useRef<string | null>(null);
+  const calfRequestKey = useRef<string | null>(null);
 
+  const allSheds = useMemo(() => sheds.data?.data ?? [], [sheds.data]);
   const shedList = useMemo(
-    () => (sheds.data?.data ?? []).filter(isRegistrationShed),
-    [sheds.data],
+    () => allSheds.filter(isRegistrationShed),
+    [allSheds],
   );
+  const calfPenShedId = useMemo(() => {
+    const pen = allSheds.find((shed) => /calf\s*pen/i.test(shed.name));
+    return pen?.id ?? "";
+  }, [allSheds]);
   const defaultShedId = useMemo(() => {
     const main = shedList.find((shed) => /main\s*shed/i.test(shed.name));
     return main?.id ?? shedList[0]?.id ?? "";
   }, [shedList]);
 
-  const ageAsOfDate = arrivalDate;
-
-  function applyDobToAge(nextDob: string) {
-    if (!nextDob) {
-      setAgeYears("");
-      setAgeMonths("");
-      setBirthMonth("");
-      return;
-    }
-    const age = ageAtDate(nextDob, ageAsOfDate);
-    setAgeYears(age.years);
-    setAgeMonths(age.months);
-    setBirthMonth(ymdToYearMonth(nextDob));
-  }
-
-  function applyAgeToDob(yearsStr: string, monthsStr: string) {
-    if (!yearsStr && !monthsStr) {
-      setDob("");
-      setBirthMonth("");
-      return;
-    }
-    const years = parseNonNegativeInt(yearsStr);
-    const months = Math.min(11, parseNonNegativeInt(monthsStr));
-    const estimated = dobFromAge(ageAsOfDate, years, months);
-    if (estimated) {
-      setDob(estimated);
-      setBirthMonth(ymdToYearMonth(estimated));
-    }
-  }
-
-  function onDobChange(nextDob: string) {
-    setDob(nextDob);
-    applyDobToAge(nextDob);
-  }
-
-  function onBirthMonthChange(ym: string) {
-    setBirthMonth(ym);
-    const nextDob = yearMonthToYmd(ym);
-    if (nextDob) {
-      setDob(nextDob);
-      const age = ageAtDate(nextDob, ageAsOfDate);
-      setAgeYears(age.years);
-      setAgeMonths(age.months);
-    } else {
-      setDob("");
-      setAgeYears("");
-      setAgeMonths("");
-    }
-  }
-
-  function onAgeYearsChange(value: string) {
-    const digits = value.replace(/\D/g, "");
-    setAgeYears(digits);
-    applyAgeToDob(digits, ageMonths);
-  }
-
-  function onAgeMonthsChange(value: string) {
-    let digits = value.replace(/\D/g, "");
-    if (digits !== "") {
-      const n = Math.min(11, parseNonNegativeInt(digits));
-      digits = String(n);
-    }
-    setAgeMonths(digits);
-    applyAgeToDob(ageYears, digits);
-  }
-
   function onArrivalDateChange(nextArrival: string) {
     setArrivalDate(nextArrival);
-    if (dob) {
-      const age = ageAtDate(dob, nextArrival);
-      setAgeYears(age.years);
-      setAgeMonths(age.months);
-    } else if (ageYears || ageMonths) {
-      applyAgeToDob(ageYears, ageMonths);
-    }
   }
 
   const createAnimal = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
+      const derivedAge = dob ? ageAtDate(dob, arrivalDate) : null;
+      const totalMonths = derivedAge
+        ? parseNonNegativeInt(derivedAge.years) * 12 + parseNonNegativeInt(derivedAge.months)
+        : 24;
+      const derivedLifeStage =
+        totalMonths < 12 ? "CALF" : totalMonths < 24 ? "GROWING" : "ADULT";
       const payload: Record<string, unknown> = {
         ear_tag: earTag,
         name,
         species,
         sex,
         breed,
-        life_stage: lifeStage,
+        life_stage: derivedLifeStage,
         dob: dob || undefined,
         origin,
         arrival_date: arrivalDate,
-        age_as_of: !dob && (ageYears || ageMonths) ? ageAsOfDate : undefined,
         shed_id: defaultShedId,
         colour,
         marks,
         initial_weight_kg: weight,
         milk_eligibility: eligibility,
       };
-      if (ageYears) payload.age_years = Number(ageYears);
-      if (ageMonths) payload.age_months = Number(ageMonths);
       if (origin === "PURCHASED") {
         payload.purchase = {
           purchase_date: purchaseDate,
@@ -207,18 +247,69 @@ export function AnimalRegistrationPanel() {
       if (!animalRequestKey.current) {
         animalRequestKey.current = nextIdempotencyKey();
       }
-      return clientRequest<Animal>(
+      const motherResult = await clientRequest<Animal>(
         backendPath("animals"),
         withIdempotencyKey(animalRequestKey.current, {
           method: "POST",
           body: JSON.stringify(payload),
         }),
       );
+
+      let calfResult: Animal | null = null;
+      let calfError: string | null = null;
+
+      if (eligibility === "ELIGIBLE" && includeCalf) {
+        const calfPayload: Record<string, unknown> = {
+          ear_tag: calfEarTag,
+          name: calfName,
+          species,
+          sex: calfSex,
+          breed,
+          life_stage: "CALF",
+          dob: calfDob || undefined,
+          origin: calfOrigin,
+          arrival_date: arrivalDate,
+          age_as_of: !calfDob && calfAgeMonths ? arrivalDate : undefined,
+          dam_id: motherResult.data.id,
+          shed_id: calfPenShedId || defaultShedId,
+          colour: calfColour,
+          marks: calfMarks,
+          initial_weight_kg: calfWeight,
+          milk_eligibility: "PENDING",
+        };
+        if (!calfDob && calfAgeMonths) {
+          calfPayload.age_years = 0;
+          calfPayload.age_months = Number(calfAgeMonths);
+        }
+        if (!calfRequestKey.current) {
+          calfRequestKey.current = nextIdempotencyKey();
+        }
+        try {
+          const savedCalf = await clientRequest<Animal>(
+            backendPath("animals"),
+            withIdempotencyKey(calfRequestKey.current, {
+              method: "POST",
+              body: JSON.stringify(calfPayload),
+            }),
+          );
+          calfResult = savedCalf.data;
+          calfRequestKey.current = null;
+        } catch (err) {
+          calfError = err instanceof ApiError ? err.message : "Calf could not be saved";
+        }
+      }
+
+      return { mother: motherResult.data, calf: calfResult, calfError };
     },
-    onSuccess: async (result) => {
+    onSuccess: async ({ mother, calf, calfError }) => {
       animalRequestKey.current = null;
-      setSavedMessage(`Saved ${result.data.animal_no}.`);
-      setFormError(null);
+      if (calfError) {
+        setSavedMessage(`Saved ${mother.animal_no}.`);
+        setFormError(`Mother saved as ${mother.animal_no}, but calf could not be saved: ${calfError}`);
+      } else {
+        setSavedMessage(calf ? `Saved ${mother.animal_no} and calf ${calf.animal_no}.` : `Saved ${mother.animal_no}.`);
+        setFormError(null);
+      }
       setEarTag("");
       setName("");
       setBreed("");
@@ -229,9 +320,18 @@ export function AnimalRegistrationPanel() {
       setTransportCost("");
       setPaidAmount("");
       setDob("");
-      setAgeYears("");
-      setAgeMonths("");
-      setBirthMonth("");
+      if (!calfError) {
+        setCalfName("");
+        setCalfEarTag("");
+        setCalfSex("FEMALE");
+        setCalfOrigin("BORN_HERE");
+        setCalfDob("");
+        setCalfAgeMonths("");
+        setCalfColour("");
+        setCalfMarks("");
+        setCalfWeight("");
+        setIncludeCalf(true);
+      }
       await queryClient.invalidateQueries({ queryKey: ["animals"] });
       await queryClient.invalidateQueries({ queryKey: ["reports"] });
     },
@@ -270,8 +370,12 @@ export function AnimalRegistrationPanel() {
             setFormError("Purchase information needs seller name and price when origin is purchased.");
             return;
           }
-          if (!dob && !ageYears && !ageMonths) {
-            setFormError("Enter date of birth, birth month, or age in years and months.");
+          if (!dob) {
+            setFormError("Enter date of birth.");
+            return;
+          }
+          if (eligibility === "ELIGIBLE" && includeCalf && !calfDob && !calfAgeMonths) {
+            setFormError("Enter calf date of birth or age in months, or uncheck calf registration.");
             return;
           }
           createAnimal.mutate();
@@ -290,78 +394,69 @@ export function AnimalRegistrationPanel() {
             Next number follows species (for example {nextNoHint}).
           </p>
 
+          <FieldLabel label="Milk eligibility · పాల స్థితి" icon={Milk} tone={fieldTones.teal}>
+            <select
+              className={inputClass}
+              value={eligibility}
+              onChange={(event) => setEligibility(event.target.value)}
+              aria-label="Milk eligibility"
+            >
+              <option value="PENDING">Non-milking (పాలు ఇవ్వని)</option>
+              <option value="ELIGIBLE">Milking (పాలు ఇచ్చే)</option>
+            </select>
+          </FieldLabel>
+
           <div className="grid gap-3 md:grid-cols-2">
-            <FieldLabel label="Ear tag">
+            <FieldLabel label="Ear tag" icon={Tag} tone={fieldTones.indigo}>
               <input className={inputClass} value={earTag} onChange={(event) => setEarTag(event.target.value)} />
             </FieldLabel>
-            <FieldLabel label="Name">
+            <FieldLabel label="Name" icon={UserRound} tone={fieldTones.sky}>
               <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} />
             </FieldLabel>
-            <FieldLabel label="Species · జాతి">
+            <FieldLabel label="Species · జాతి" icon={PawPrint} tone={fieldTones.emerald}>
               <select className={inputClass} value={species} onChange={(event) => setSpecies(event.target.value)} aria-label="Species">
                 <PicklistOptions list="species" />
               </select>
             </FieldLabel>
-            <FieldLabel label="Sex · లింగం">
+            <FieldLabel label="Sex · లింగం" icon={Sparkles} tone={fieldTones.violet}>
               <select className={inputClass} value={sex} onChange={(event) => setSex(event.target.value)} aria-label="Sex">
                 <PicklistOptions list="sex" />
               </select>
             </FieldLabel>
-            <BreedField species={species} value={breed} onChange={setBreed} className="md:col-span-2" />
-            <FieldLabel label="Life stage · వయస్సు వర్గం">
-              <select className={inputClass} value={lifeStage} onChange={(event) => setLifeStage(event.target.value)} aria-label="Life stage">
-                <PicklistOptions list="lifeStage" />
-              </select>
-            </FieldLabel>
-            <FieldLabel label="Date of birth (exact)">
+            <BreedField
+              species={species}
+              value={breed}
+              onChange={setBreed}
+              className="md:col-span-2"
+              labelContent={
+                <ColoredFieldHeading
+                  label={species === "BUFFALO" || !species ? "Barre (బర్రె)" : "Breed (జాతి)"}
+                  icon={Layers}
+                  tone={fieldTones.cyan}
+                />
+              }
+            />
+            <FieldLabel label="Date of birth" icon={Cake} tone={fieldTones.amber}>
               <input
                 className={inputClass}
                 type="date"
                 value={dob}
                 max={arrivalDate}
-                onChange={(event) => onDobChange(event.target.value)}
+                onChange={(event) => setDob(event.target.value)}
+                required
               />
-              <span className="form-field-meta mt-1 block text-xs">If known — age years and months update automatically.</span>
+              {dob ? (
+                <span className="mt-1 block text-xs font-medium text-[#007A5E]">
+                  Age: {formatAgeLabel(dob, arrivalDate)} (as of {arrivalDate})
+                </span>
+              ) : null}
             </FieldLabel>
-            <FieldLabel label="Birth month (estimated) · పుట్టిన నెల">
-              <input
-                className={inputClass}
-                type="month"
-                value={birthMonth}
-                max={arrivalDate.slice(0, 7)}
-                onChange={(event) => onBirthMonthChange(event.target.value)}
-              />
-              <span className="form-field-meta mt-1 block text-xs">Pick month when you know age but not the exact day.</span>
-            </FieldLabel>
-            <FieldLabel label="Age years · సంవత్సరాలు">
-              <input
-                className={inputClass}
-                value={ageYears}
-                onChange={(event) => onAgeYearsChange(event.target.value)}
-                inputMode="numeric"
-                placeholder="0"
-              />
-            </FieldLabel>
-            <FieldLabel label="Age months · నెలలు">
-              <input
-                className={inputClass}
-                value={ageMonths}
-                onChange={(event) => onAgeMonthsChange(event.target.value)}
-                inputMode="numeric"
-                placeholder="0"
-                maxLength={2}
-              />
-              <span className="form-field-meta mt-1 block text-xs">
-                Age is calculated as of arrival date ({arrivalDate}). Changing years or months sets birth month
-                automatically.
-              </span>
-            </FieldLabel>
-            <FieldLabel label="Origin · ఎలా వచ్చింది">
+            <FieldLabel label="Origin · ఎలా వచ్చింది" icon={MapPin} tone={fieldTones.rose}>
               <select className={inputClass} value={origin} onChange={(event) => setOrigin(event.target.value)} aria-label="Origin">
                 <PicklistOptions list="origin" />
               </select>
             </FieldLabel>
-            <FieldLabel label="Arrival date">
+            <FieldLabel label="Arrival date" icon={CalendarCheck} tone={fieldTones.blue}>
               <input
                 className={inputClass}
                 type="date"
@@ -370,22 +465,156 @@ export function AnimalRegistrationPanel() {
                 required
               />
             </FieldLabel>
-            <FieldLabel label="Colour">
+            <FieldLabel label="Colour" icon={Palette} tone={fieldTones.fuchsia}>
               <input className={inputClass} value={colour} onChange={(event) => setColour(event.target.value)} />
             </FieldLabel>
-            <FieldLabel label="Marks">
+            <FieldLabel label="Marks" icon={ScanSearch} tone={fieldTones.cyan}>
               <input className={inputClass} value={marks} onChange={(event) => setMarks(event.target.value)} />
             </FieldLabel>
-            <FieldLabel label="Weight (kg)">
+            <FieldLabel label="Weight (kg)" icon={Scale} tone={fieldTones.orange}>
               <input className={inputClass} value={weight} onChange={(event) => setWeight(event.target.value)} inputMode="decimal" />
-            </FieldLabel>
-            <FieldLabel label="Milk eligibility · పాలు స్థితి">
-              <select className={inputClass} value={eligibility} onChange={(event) => setEligibility(event.target.value)} aria-label="Milk eligibility">
-                <PicklistOptions list="milkEligibility" />
-              </select>
             </FieldLabel>
           </div>
         </section>
+
+        {eligibility === "ELIGIBLE" ? (
+          <section className="surface-card space-y-4 rounded-[1.6rem] border-l-4 border-[#00B2A9] p-5">
+            <div className="flex items-start gap-3">
+              <ColoredIconBadge icon={Baby} colors={moduleIconColors.animals} size={20} className="h-11 w-11" />
+              <div>
+                <h3 className="font-serif text-lg text-[#00313C]">Calf details (small buffalo)</h3>
+                <p className="text-sm text-[#63666A]">
+                  Optional calf linked to this milking mother · దూడ వివరాలు
+                </p>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-[#00313C]">
+              <input
+                type="checkbox"
+                checked={includeCalf}
+                onChange={(event) => setIncludeCalf(event.target.checked)}
+              />
+              Register calf (small kid buffalo) with this mother
+            </label>
+            {includeCalf ? (
+              <div className="grid gap-3 md:grid-cols-2">
+                <FieldLabel label="Calf name" icon={UserRound} tone={fieldTones.sky}>
+                  <input
+                    className={inputClass}
+                    value={calfName}
+                    onChange={(event) => setCalfName(event.target.value)}
+                    placeholder="Optional"
+                  />
+                </FieldLabel>
+                <FieldLabel label="Calf ear tag" icon={Tag} tone={fieldTones.indigo}>
+                  <input
+                    className={inputClass}
+                    value={calfEarTag}
+                    onChange={(event) => setCalfEarTag(event.target.value)}
+                    placeholder="Optional"
+                  />
+                </FieldLabel>
+                <FieldLabel label="Calf sex · లింగం" icon={Sparkles} tone={fieldTones.violet}>
+                  <select
+                    className={inputClass}
+                    value={calfSex}
+                    onChange={(event) => setCalfSex(event.target.value)}
+                    aria-label="Calf sex"
+                  >
+                    <PicklistOptions list="sex" />
+                  </select>
+                </FieldLabel>
+                <FieldLabel label="Calf origin · ఎలా వచ్చింది" icon={MapPin} tone={fieldTones.rose}>
+                  <select
+                    className={inputClass}
+                    value={calfOrigin}
+                    onChange={(event) => setCalfOrigin(event.target.value)}
+                    aria-label="Calf origin"
+                  >
+                    <option value="BORN_HERE">Born here (ఇక్కడ పుట్టిన)</option>
+                    <option value="OPENING_HERD">Already on farm (ఇప్పటికే ఫారంలో)</option>
+                  </select>
+                </FieldLabel>
+                <FieldLabel label="Calf date of birth" icon={Cake} tone={fieldTones.amber}>
+                  <input
+                    className={inputClass}
+                    type="date"
+                    value={calfDob}
+                    max={arrivalDate}
+                    onChange={(event) => {
+                      const nextDob = event.target.value;
+                      setCalfDob(nextDob);
+                      if (nextDob) {
+                        const age = ageAtDate(nextDob, arrivalDate);
+                        setCalfAgeMonths(age.months);
+                      } else {
+                        setCalfAgeMonths("");
+                      }
+                    }}
+                  />
+                  {calfDob ? (
+                    <span className="mt-1 block text-xs font-medium text-[#007A5E]">
+                      Age: {formatAgeLabel(calfDob, arrivalDate)} (as of {arrivalDate})
+                    </span>
+                  ) : null}
+                </FieldLabel>
+                <FieldLabel label="Calf age (months) · నెలలు" icon={Clock} tone={fieldTones.teal}>
+                  <input
+                    className={inputClass}
+                    value={calfAgeMonths}
+                    onChange={(event) => {
+                      let digits = event.target.value.replace(/\D/g, "");
+                      if (digits !== "") {
+                        digits = String(Math.min(11, parseNonNegativeInt(digits)));
+                      }
+                      setCalfAgeMonths(digits);
+                      if (digits !== "") {
+                        const estimated = dobFromAge(arrivalDate, 0, parseNonNegativeInt(digits));
+                        if (estimated) {
+                          setCalfDob(estimated);
+                        }
+                      } else {
+                        setCalfDob("");
+                      }
+                    }}
+                    inputMode="numeric"
+                    placeholder="0–11"
+                    maxLength={2}
+                  />
+                </FieldLabel>
+                <FieldLabel label="Calf colour" icon={Palette} tone={fieldTones.fuchsia}>
+                  <input
+                    className={inputClass}
+                    value={calfColour}
+                    onChange={(event) => setCalfColour(event.target.value)}
+                    placeholder="Optional"
+                  />
+                </FieldLabel>
+                <FieldLabel label="Calf marks" icon={ScanSearch} tone={fieldTones.cyan}>
+                  <input
+                    className={inputClass}
+                    value={calfMarks}
+                    onChange={(event) => setCalfMarks(event.target.value)}
+                    placeholder="Optional"
+                  />
+                </FieldLabel>
+                <FieldLabel label="Calf weight (kg)" icon={Scale} tone={fieldTones.orange}>
+                  <input
+                    className={inputClass}
+                    value={calfWeight}
+                    onChange={(event) => setCalfWeight(event.target.value)}
+                    inputMode="decimal"
+                    placeholder="Optional"
+                  />
+                </FieldLabel>
+              </div>
+            ) : (
+              <p className="text-sm text-[#63666A]">
+                Unchecked — only the milking animal will be registered now.
+              </p>
+            )}
+          </section>
+        ) : null}
 
         {origin === "PURCHASED" ? (
           <section className="surface-card space-y-4 rounded-[1.6rem] border-l-4 border-[#E85D4C] p-5">
@@ -397,7 +626,7 @@ export function AnimalRegistrationPanel() {
               </div>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
-              <FieldLabel label="Purchase date">
+              <FieldLabel label="Purchase date" icon={Calendar} tone={fieldTones.blue}>
                 <input
                   className={inputClass}
                   type="date"
@@ -406,7 +635,7 @@ export function AnimalRegistrationPanel() {
                   required
                 />
               </FieldLabel>
-              <FieldLabel label="Seller name">
+              <FieldLabel label="Seller name" icon={Store} tone={fieldTones.indigo}>
                 <input
                   className={inputClass}
                   value={sellerName}
@@ -414,22 +643,22 @@ export function AnimalRegistrationPanel() {
                   required
                 />
               </FieldLabel>
-              <FieldLabel label="Seller village">
+              <FieldLabel label="Seller village" icon={MapPin} tone={fieldTones.rose}>
                 <input className={inputClass} value={sellerVillage} onChange={(event) => setSellerVillage(event.target.value)} />
               </FieldLabel>
-              <FieldLabel label="Price (INR)">
+              <FieldLabel label="Price (INR)" icon={IndianRupee} tone={fieldTones.emerald}>
                 <input className={inputClass} value={price} onChange={(event) => setPrice(event.target.value)} required inputMode="decimal" />
               </FieldLabel>
-              <FieldLabel label="Invoice number">
+              <FieldLabel label="Invoice number" icon={FileText} tone={fieldTones.slate}>
                 <input className={inputClass} value={invoiceNo} onChange={(event) => setInvoiceNo(event.target.value)} />
               </FieldLabel>
-              <FieldLabel label="Transport cost (INR)">
+              <FieldLabel label="Transport cost (INR)" icon={Truck} tone={fieldTones.amber}>
                 <input className={inputClass} value={transportCost} onChange={(event) => setTransportCost(event.target.value)} inputMode="decimal" />
               </FieldLabel>
-              <FieldLabel label="Amount paid (INR)">
+              <FieldLabel label="Amount paid (INR)" icon={Wallet} tone={fieldTones.teal}>
                 <input className={inputClass} value={paidAmount} onChange={(event) => setPaidAmount(event.target.value)} inputMode="decimal" />
               </FieldLabel>
-              <FieldLabel label="Payment method">
+              <FieldLabel label="Payment method" icon={CreditCard} tone={fieldTones.violet}>
                 <select className={inputClass} value={paidMethod} onChange={(event) => setPaidMethod(event.target.value)} aria-label="Payment method">
                   <PicklistOptions list="paymentMethod" />
                 </select>
@@ -450,7 +679,7 @@ export function AnimalRegistrationPanel() {
             loadingLabel="Saving…"
             className="btn btn-primary w-full sm:w-fit"
           >
-            Save animal
+            {eligibility === "ELIGIBLE" && includeCalf ? "Save animal & calf" : "Save animal"}
           </ActionButton>
           {formError ? <p className="mt-3 text-sm text-[#9b3d2f]">{formError}</p> : null}
           {savedMessage ? <p className="mt-3 text-sm text-[#00B388]">{savedMessage}</p> : null}

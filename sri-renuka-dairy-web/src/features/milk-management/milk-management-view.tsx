@@ -114,7 +114,7 @@ export function MilkManagementView() {
           ) : null}
           <div className="space-y-4">
             <h2 id="milk-mgmt-heading" className="text-lg font-medium text-[#00313C]">
-              Enter milk · బర్రు పాలు
+              Enter milk · బర్రె పాలు
             </h2>
             <DailyMilkPanel canSubmit={canSubmit} />
           </div>

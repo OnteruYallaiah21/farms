@@ -93,7 +93,7 @@ export function DashboardOverviewSections({
           Animals
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricTile href="/animals?species=BUFFALO" icon={Beef} label="Barre (బర్రు)" value={metrics?.buffalo_animals ?? 0} iconColors={moduleIconColors.buffalo} />
+          <MetricTile href="/animals?species=BUFFALO" icon={Beef} label="Barre (బర్రె)" value={metrics?.buffalo_animals ?? 0} iconColors={moduleIconColors.buffalo} />
           <MetricTile href="/animals?species=CATTLE" icon={PawPrint} label="Cattle" value={metrics?.cattle_animals ?? 0} iconColors={moduleIconColors.cattle} />
           <MetricTile href="/animals" icon={Users} label="Total animals" value={metrics?.animals_total ?? 0} iconColors={moduleIconColors.animals} />
           <MetricTile href="/animals?status=ACTIVE" icon={PawPrint} label="Active" value={metrics?.active_animals ?? 0} iconColors={moduleIconColors.animals} />

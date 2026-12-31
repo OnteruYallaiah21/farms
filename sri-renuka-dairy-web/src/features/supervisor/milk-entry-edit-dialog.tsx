@@ -5,6 +5,7 @@ import { Send } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { ActionButton } from "@/components/action-button";
+import { DecimalSelect, LitresMlSelect } from "@/components/decimal-select";
 import {
   EditModalField,
   EditModalFooter,
@@ -112,39 +113,50 @@ export function MilkEntryEditDialog({
           ]}
         />
         <EditModalMeta>Change only the numbers below for this buffalo and session. Other rows in the table are not affected.</EditModalMeta>
-        <EditModalField label="Milk (litres)" hint="బర్రు పాలు — L" htmlFor={litresId}>
-          <input
+        <EditModalField label="Milk (litres)" hint="బర్రె పాలు — L & mL" htmlFor={litresId}>
+          <LitresMlSelect
+            key={`edit-qty-${entry.id}`}
             id={litresId}
-            className={editModalInputClass}
-            type="text"
-            inputMode="decimal"
             value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            placeholder="e.g. 4.0"
+            onChange={setQuantity}
+            minLitres={0}
+            maxLitres={25}
+            className={editModalInputClass}
             required
+            allowOther
+            otherPlaceholder="Enter litres (e.g. 4.25)"
           />
         </EditModalField>
         <EditModalField label="Fat (%)" hint="కొవ్వు %" htmlFor={fatId}>
-          <input
+          <DecimalSelect
+            key={`edit-fat-${entry.id}`}
             id={fatId}
-            className={editModalInputClass}
-            type="text"
-            inputMode="decimal"
             value={fat}
-            onChange={(e) => setFat(e.target.value)}
-            placeholder="e.g. 6.5"
+            onChange={setFat}
+            min={4}
+            max={11}
+            step={0.1}
+            decimals={1}
+            placeholder="Select fat %"
+            suffix="%"
+            className={editModalInputClass}
             required
+            allowOther
+            otherPlaceholder="Enter fat % (e.g. 3.5 or 12.2)"
           />
         </EditModalField>
         <EditModalField label="Body temp (°C)" hint="ఉష్ణోగ్రత" htmlFor={tempId} className={editModalSpan2}>
-          <input
+          <DecimalSelect
             id={tempId}
-            className={editModalInputClass}
-            type="text"
-            inputMode="decimal"
             value={temperatureC}
-            onChange={(e) => setTemperatureC(e.target.value)}
-            placeholder="e.g. 38.5"
+            onChange={setTemperatureC}
+            min={30}
+            max={45}
+            step={0.1}
+            decimals={1}
+            placeholder="Select temperature"
+            suffix="°C"
+            className={editModalInputClass}
             required
           />
         </EditModalField>

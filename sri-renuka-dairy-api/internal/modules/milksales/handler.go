@@ -48,7 +48,7 @@ func (h *Handler) CreateCustomer(w http.ResponseWriter, r *http.Request) {
 		response.Fail(w, r, err)
 		return
 	}
-	idempotency.Write(w, r, h.idempotency, principal, req, http.StatusCreated, "Buyer saved", func(ctx context.Context) (any, error) {
+	idempotency.Write(w, r, h.idempotency, principal, req, http.StatusCreated, "Customer saved", func(ctx context.Context) (any, error) {
 		customer, err := h.service.CreateCustomer(ctx, principal, req, response.RequestID(r))
 		if err != nil {
 			return nil, err
@@ -59,7 +59,7 @@ func (h *Handler) CreateCustomer(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) ListSales(w http.ResponseWriter, r *http.Request) {
 	principal, _ := middleware.PrincipalFromContext(r.Context())
-	sales, meta, err := h.service.ListSales(r.Context(), principal, r.URL.Query().Get("farm_date"), pagination.FromRequest(r))
+	sales, meta, err := h.service.ListSales(r.Context(), principal, r.URL.Query().Get("farm_date"), r.URL.Query().Get("customer_id"), pagination.FromRequest(r))
 	if err != nil {
 		response.Fail(w, r, err)
 		return

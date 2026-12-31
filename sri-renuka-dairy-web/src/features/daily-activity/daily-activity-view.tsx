@@ -37,7 +37,7 @@ export function DailyActivityView() {
         <p className="mt-2 text-sm text-[#63666A]">
           Barre milk:{" "}
           <Link className="link-contact font-medium" href="/milk-entry">
-            Open milk entry · పాలు ఎంట్రీ
+            Open milk entry · పాల ఎంట్రీ
           </Link>
         </p>
         {canSubmit ? (

@@ -2,11 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Milk, Pencil, Play, Send } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { ActionButton } from "@/components/action-button";
 import { PicklistOptions } from "@/components/picklist-options";
 import { CollapsibleSection } from "@/components/collapsible-section";
+import { DecimalSelect, LitresMlSelect } from "@/components/decimal-select";
 import { ActorMeta, FormContextBanner, RecordMetaPanel, actorLabel, TimeMeta } from "@/components/record-meta";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "@/components/status-panel";
 import { MilkEntryEditDialog } from "@/features/supervisor/milk-entry-edit-dialog";
@@ -62,6 +63,7 @@ export function DailyMilkPanel({
   const [quantity, setQuantity] = useState("");
   const [fat, setFat] = useState("");
   const [temperatureC, setTemperatureC] = useState("");
+  const [formResetKey, setFormResetKey] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const startKey = useRef<string | null>(null);
@@ -95,21 +97,7 @@ export function DailyMilkPanel({
   const editToday = Boolean(
     allowTodayEdit && submitted && submitted.farm_date === farmDate,
   );
-  const canEnterValues = Boolean(started || editToday);
-
-  useEffect(() => {
-    if (editToday && submitted) {
-      setQuantity(submitted.quantity_litres ?? "");
-      setFat(submitted.fat_percent ?? "");
-      setTemperatureC(submitted.temperature_c ?? "");
-      return;
-    }
-    if (!started) {
-      setQuantity("");
-      setFat("");
-      setTemperatureC("");
-    }
-  }, [editToday, started, submitted, selectedId, session]);
+  const canEnterValues = allowTodayEdit || Boolean(started || editToday);
 
   const startMilking = useMutation({
     mutationFn: () => {
@@ -161,19 +149,14 @@ export function DailyMilkPanel({
     },
     onSuccess: async (result) => {
       requestKey.current = null;
-      if (allowTodayEdit) {
-        setQuantity(result.data.quantity_litres ?? "");
-        setFat(result.data.fat_percent ?? "");
-        setTemperatureC(result.data.temperature_c ?? "");
-      } else {
-        setQuantity("");
-        setFat("");
-        setTemperatureC("");
-      }
+      setQuantity("");
+      setFat("");
+      setTemperatureC("");
+      setFormResetKey((n) => n + 1);
       setFormError(null);
       setSavedMessage(
         allowTodayEdit
-          ? `Saved ${result.data.animal_no} ${result.data.session.toLowerCase()} milk for today.`
+          ? `Saved ${result.data.animal_no} ${result.data.session.toLowerCase()} milk for today. Form cleared for the next entry.`
           : `Submitted ${result.data.animal_no} ${result.data.session.toLowerCase()} milk. This record is locked.`,
       );
       await queryClient.invalidateQueries({ queryKey: ["milk-entries"] });
@@ -201,7 +184,7 @@ export function DailyMilkPanel({
       <div className="space-y-4">
         <EmptyPanel title="No active buffaloes" message="Milk can be entered only for an active buffalo. Reported or dead animals stay closed." />
         {list.length > 0 ? (
-          <CollapsibleSection title="Barre-wise milk · బర్రు పాలు" icon={Milk}>
+          <CollapsibleSection title="Barre-wise milk · బర్రె పాలు" icon={Milk}>
             <MilkTable entries={list} />
           </CollapsibleSection>
         ) : null}
@@ -230,17 +213,44 @@ export function DailyMilkPanel({
           >
             <p className="text-sm text-[#63666A] md:col-span-2">
               {allowTodayEdit
-                ? "Morning, mid-day, lunch, other, or evening session for today. Start milking, enter litres, fat, and animal temperature (°C), then save. You can correct today's saved rows until the farm day ends."
+                ? "Morning, mid-day, lunch, other, or evening session for today. Enter litres, fat %, and animal temperature (°C), then save. The form clears after saving, and you can edit today's saved rows below."
                 : "Date and time are recorded automatically. Start milking when work begins, then enter milk litres, fat %, and body temperature after collection. After submit, the record stays locked."}
             </p>
-            <select className={inputClass} value={selectedId} onChange={(event) => setAnimalId(event.target.value)} required>
+            <select
+              className={inputClass}
+              value={selectedId}
+              onChange={(event) => {
+                setAnimalId(event.target.value);
+                setQuantity("");
+                setFat("");
+                setTemperatureC("");
+                setFormResetKey((n) => n + 1);
+                setFormError(null);
+                setSavedMessage(null);
+                requestKey.current = null;
+              }}
+              required
+            >
               {milkAnimals.map((animal) => (
                 <option key={animal.id} value={animal.id}>
                   {animalLabel(animal)}
                 </option>
               ))}
             </select>
-            <select className={inputClass} value={session} onChange={(event) => setSession(event.target.value)}>
+            <select
+              className={inputClass}
+              value={session}
+              onChange={(event) => {
+                setSession(event.target.value);
+                setQuantity("");
+                setFat("");
+                setTemperatureC("");
+                setFormResetKey((n) => n + 1);
+                setFormError(null);
+                setSavedMessage(null);
+                requestKey.current = null;
+              }}
+            >
               <PicklistOptions list="session" />
             </select>
             {formOnly && selectedAnimal ? (
@@ -249,11 +259,11 @@ export function DailyMilkPanel({
               </FormContextBanner>
             ) : null}
             <p className="text-sm text-[#63666A] md:col-span-2">
-              Today {farmDate}. Milking start {started || submitted ? farmClock((started ?? submitted)?.milking_started_at) : "not started"}. Milk collected {submitted ? farmClock(submitted.collected_at) : started ? "waiting" : "—"}.
+              Today {farmDate}. Milking start {started || submitted ? farmClock((started ?? submitted)?.milking_started_at) : allowTodayEdit ? "recorded on save" : "not started"}. Milk collected {submitted ? farmClock(submitted.collected_at) : started ? "waiting" : "—"}.
             </p>
-            {editToday ? (
+            {editToday && submitted ? (
               <p className="text-sm text-[#63666A] md:col-span-2">
-                Today's {session.toLowerCase()} milk is saved. Change litres, fat, or temperature below and save again if needed.
+                Today&apos;s {session.toLowerCase()} milk is already saved ({submitted.quantity_litres} L, {submitted.fat_percent}% fat, {submitted.temperature_c ?? "—"}°C). Saving here updates it, or tap Edit on the row below.
               </p>
             ) : submitted && !allowTodayEdit ? (
               <RecordMetaPanel className="md:col-span-2" tone="locked">
@@ -268,46 +278,73 @@ export function DailyMilkPanel({
               <p className="text-sm text-[#63666A] md:col-span-2">
                 Milking has started. Enter milk litres, fat %, and animal temperature (°C), then submit.
               </p>
+            ) : allowTodayEdit ? (
+              <p className="text-sm text-[#63666A] md:col-span-2">
+                Enter milk litres, fat %, and animal temperature (°C), then tap Save milk.
+              </p>
             ) : (
               <p className="text-sm text-[#63666A] md:col-span-2">
                 Tap Start milking first. Then the milk and fat boxes will open for this buffalo.
               </p>
             )}
-            <label className="form-label">
-              Milk litres
-              <input
-                className={`${inputClass} mt-1 w-full`}
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-                placeholder="Milk litres"
-                required
-                disabled={!canEnterValues}
-              />
-            </label>
-            <label className="form-label">
-              Fat %
-              <input
-                className={`${inputClass} mt-1 w-full`}
-                value={fat}
-                onChange={(event) => setFat(event.target.value)}
-                placeholder="Fat %"
-                required
-                disabled={!canEnterValues}
-              />
-            </label>
-            <label className="form-label md:col-span-2">
-              Animal temperature (°C)
-              <input
-                className={`${inputClass} mt-1 w-full md:max-w-xs`}
-                type="text"
-                inputMode="decimal"
-                value={temperatureC}
-                onChange={(event) => setTemperatureC(event.target.value)}
-                placeholder="e.g. 38.5"
-                required
-                disabled={!canEnterValues}
-              />
-            </label>
+            <div className="form-label">
+              <span>Milk litres</span>
+              <div className="mt-1">
+                <LitresMlSelect
+                  key={`milk-qty-${formResetKey}`}
+                  value={quantity}
+                  onChange={setQuantity}
+                  minLitres={0}
+                  maxLitres={25}
+                  className={`${inputClass} w-full`}
+                  required
+                  disabled={!canEnterValues}
+                  allowOther
+                  otherPlaceholder="Enter litres (e.g. 4.25)"
+                />
+              </div>
+            </div>
+            <div className="form-label">
+              <span>Fat %</span>
+              <div className="mt-1">
+                <DecimalSelect
+                  key={`milk-fat-${formResetKey}`}
+                  value={fat}
+                  onChange={setFat}
+                  min={4}
+                  max={11}
+                  step={0.1}
+                  decimals={1}
+                  placeholder="Select fat %"
+                  suffix="%"
+                  ariaLabel="Fat percentage"
+                  className={`${inputClass} w-full`}
+                  required
+                  disabled={!canEnterValues}
+                  allowOther
+                  otherPlaceholder="Enter fat % (e.g. 3.5 or 12.2)"
+                />
+              </div>
+            </div>
+            <div className="form-label md:col-span-2">
+              <span>Animal temperature (°C)</span>
+              <div className="mt-1 md:max-w-xs">
+                <DecimalSelect
+                  value={temperatureC}
+                  onChange={setTemperatureC}
+                  min={30}
+                  max={45}
+                  step={0.1}
+                  decimals={1}
+                  placeholder="Select temperature"
+                  suffix="°C"
+                  ariaLabel="Animal temperature in Celsius"
+                  className={`${inputClass} w-full`}
+                  required
+                  disabled={!canEnterValues}
+                />
+              </div>
+            </div>
             {canEnterValues ? (
               <ActionButton
                 type="submit"
@@ -317,7 +354,7 @@ export function DailyMilkPanel({
                 className="btn btn-primary w-full sm:w-fit"
                 disabled={milkAnimals.length === 0}
               >
-                {editToday ? "Save today's milk" : "Submit milk record"}
+                {allowTodayEdit ? "Save milk" : "Submit milk record"}
               </ActionButton>
             ) : (
               <ActionButton
@@ -358,7 +395,7 @@ export function DailyMilkPanel({
         />
       ) : (
         <CollapsibleSection
-          title={formOnly ? "Today's milk reports (editable today)" : "Barre-wise milk · బర్రు పాలు"}
+          title={formOnly ? "Today's milk reports (editable today)" : "Barre-wise milk · బర్రె పాలు"}
           icon={Milk}
           defaultOpen={formOnly}
         >
@@ -402,7 +439,7 @@ function MilkTable({
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[rgb(136_139_141_/_0.3)] bg-white text-[#63666A]">
             <tr>
-              <th className="px-4 py-3 font-medium">Barre (బర్రు)</th>
+              <th className="px-4 py-3 font-medium">Barre (బర్రె)</th>
               <th className="px-4 py-3 font-medium">Session</th>
               <th className="px-4 py-3 font-medium">Milk</th>
               <th className="px-4 py-3 font-medium">Fat</th>
@@ -457,7 +494,7 @@ function MilkTable({
       <table className="min-w-full text-left text-sm">
         <thead className="border-b border-[rgb(136_139_141_/_0.3)] bg-white text-[#63666A]">
           <tr>
-            <th className="px-4 py-3 font-medium">Barre (బర్రు)</th>
+            <th className="px-4 py-3 font-medium">Barre (బర్రె)</th>
             <th className="px-4 py-3 font-medium">Date</th>
             <th className="px-4 py-3 font-medium">Session</th>
             <th className="px-4 py-3 font-medium">Started</th>

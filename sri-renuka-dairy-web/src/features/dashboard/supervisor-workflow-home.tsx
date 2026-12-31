@@ -25,7 +25,7 @@ const supervisorTiles = [
   {
     href: "/supervisor/milk-sales",
     title: "Milk selling",
-    description: "Sell to a buyer: litres, ₹/litre, payment, and buyer contact.",
+    description: "Sell to a customer: litres, ₹/litre, payment, and customer contact.",
     icon: IndianRupee,
     colors: moduleIconColors.finance,
   },

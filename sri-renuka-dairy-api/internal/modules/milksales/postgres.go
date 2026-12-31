@@ -130,17 +130,22 @@ func (r *PostgresRepository) GetSale(ctx context.Context, farmID, saleID uuid.UU
 	return sale, nil
 }
 
-func (r *PostgresRepository) ListSales(ctx context.Context, farmID uuid.UUID, farmDate *time.Time, params pagination.Params) ([]Sale, pagination.Meta, error) {
-	query := saleSelect + ` WHERE s.farm_id = $1`
-	args := []any{farmID}
+func (r *PostgresRepository) ListSales(ctx context.Context, farmID uuid.UUID, farmDate *time.Time, customerID *uuid.UUID, params pagination.Params) ([]Sale, pagination.Meta, error) {
+	whereClause := ` WHERE s.farm_id = $1`
+	filterArgs := []any{farmID}
 	argN := 2
 	if farmDate != nil {
-		query += fmt.Sprintf(` AND s.farm_date = $%d`, argN)
-		args = append(args, *farmDate)
+		whereClause += fmt.Sprintf(` AND s.farm_date = $%d`, argN)
+		filterArgs = append(filterArgs, *farmDate)
 		argN++
 	}
-	query += fmt.Sprintf(` ORDER BY s.recorded_at DESC LIMIT $%d OFFSET $%d`, argN, argN+1)
-	args = append(args, params.PageSize, params.Offset)
+	if customerID != nil {
+		whereClause += fmt.Sprintf(` AND s.customer_id = $%d`, argN)
+		filterArgs = append(filterArgs, *customerID)
+		argN++
+	}
+	query := saleSelect + whereClause + fmt.Sprintf(` ORDER BY s.recorded_at DESC LIMIT $%d OFFSET $%d`, argN, argN+1)
+	args := append(append([]any{}, filterArgs...), params.PageSize, params.Offset)
 
 	rows, err := database.Conn(ctx, r.pool).Query(ctx, query, args...)
 	if err != nil {
@@ -160,14 +165,9 @@ func (r *PostgresRepository) ListSales(ctx context.Context, farmID uuid.UUID, fa
 		return nil, pagination.Meta{}, fmt.Errorf("iterate milk sales: %w", err)
 	}
 
-	countQuery := `SELECT COUNT(*) FROM milk_sales WHERE farm_id = $1`
-	countArgs := []any{farmID}
-	if farmDate != nil {
-		countQuery += ` AND farm_date = $2`
-		countArgs = append(countArgs, *farmDate)
-	}
+	countQuery := `SELECT COUNT(*) FROM milk_sales s` + whereClause
 	var total int64
-	if err := database.Conn(ctx, r.pool).QueryRow(ctx, countQuery, countArgs...).Scan(&total); err != nil {
+	if err := database.Conn(ctx, r.pool).QueryRow(ctx, countQuery, filterArgs...).Scan(&total); err != nil {
 		return nil, pagination.Meta{}, fmt.Errorf("count milk sales: %w", err)
 	}
 	return sales, pagination.NewMeta(params, int(total)), nil

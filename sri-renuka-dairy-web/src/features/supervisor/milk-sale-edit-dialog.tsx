@@ -111,12 +111,12 @@ export function MilkSaleEditDialog({
       >
         <EditModalRecordCard
           rows={[
-            { label: "Buyer", value: sale.customer_name },
+            { label: "Customer", value: sale.customer_name },
             { label: "Phone", value: sale.customer_phone || "—" },
             { label: "Farm date", value: farmDate },
           ]}
         />
-        <EditModalMeta>Buyer cannot be changed here. Update litres, rate, or payment for this sale row only.</EditModalMeta>
+        <EditModalMeta>Customer cannot be changed here. Update litres, rate, or payment for this sale row only.</EditModalMeta>
         <EditModalField label="Litres sold" htmlFor={`${idBase}-qty`}>
           <input
             id={`${idBase}-qty`}

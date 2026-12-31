@@ -102,7 +102,7 @@ export function Animal360View() {
             <ProfileSectionHeader
               icon={PawPrint}
               title="Identity"
-              subtitle="Permanent animal profile · ఖచ్చితమైన వివరాలు"
+              subtitle="Permanent animal profile · శాశ్వత వివరాలు"
             />
             <ProfileFieldGrid
               rows={[

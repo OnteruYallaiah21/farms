@@ -77,7 +77,7 @@ func (s *Service) CreateCustomer(ctx context.Context, actor middleware.Principal
 	return customer, nil
 }
 
-func (s *Service) ListSales(ctx context.Context, actor middleware.Principal, farmDate string, params pagination.Params) ([]Sale, pagination.Meta, error) {
+func (s *Service) ListSales(ctx context.Context, actor middleware.Principal, farmDate, customerID string, params pagination.Params) ([]Sale, pagination.Meta, error) {
 	if actor.Role != constants.RoleAdmin && actor.Role != constants.RoleOperator {
 		return nil, pagination.Meta{}, apperrors.ErrPermissionDenied
 	}
@@ -89,7 +89,18 @@ func (s *Service) ListSales(ctx context.Context, actor middleware.Principal, far
 		}
 		dateFilter = &parsed
 	}
-	sales, meta, err := s.repository.ListSales(ctx, actor.FarmID, dateFilter, params)
+	var customerFilter *uuid.UUID
+	if strings.TrimSpace(customerID) != "" {
+		parsed, err := uuid.Parse(strings.TrimSpace(customerID))
+		if err != nil {
+			return nil, pagination.Meta{}, apperrors.Validation("Request validation failed", []apperrors.FieldError{{
+				Field:   "customer_id",
+				Message: "customer_id is invalid",
+			}})
+		}
+		customerFilter = &parsed
+	}
+	sales, meta, err := s.repository.ListSales(ctx, actor.FarmID, dateFilter, customerFilter, params)
 	if err != nil {
 		return nil, pagination.Meta{}, err
 	}

@@ -30,7 +30,7 @@ export function MilkEntryView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="page-title">Barre milk · బర్రు పాలు</h1>
+        <h1 className="page-title">Barre milk · బర్రె పాలు</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[#63666A]">{description}</p>
       </div>
       <DailyMilkPanel canSubmit={canSubmit} />

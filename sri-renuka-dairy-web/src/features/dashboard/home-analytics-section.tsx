@@ -235,7 +235,7 @@ export function HomeAnalyticsSection({ overview }: { overview: ReportOverview | 
       return [];
     }
     return [
-      { key: "BUFFALO", value: overview.buffalo_animals, color: chartColors.buffalo, label: "Barre (బర్రు)" },
+      { key: "BUFFALO", value: overview.buffalo_animals, color: chartColors.buffalo, label: "Barre (బర్రె)" },
       { key: "CATTLE", value: overview.cattle_animals, color: chartColors.cattle, label: displayLabel("CATTLE") },
     ].filter((s) => s.value > 0);
   }, [overview]);
