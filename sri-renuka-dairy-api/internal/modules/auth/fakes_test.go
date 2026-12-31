@@ -139,7 +139,7 @@ func activeAdmin(t *testing.T) users.User {
 	return users.User{
 		ID: admin.UserID, FarmID: admin.FarmID, Username: "admin", Email: "admin@sri-renuka.local",
 		PasswordHash: testhelpers.MustHash(t, "Admin123!"),
-		DisplayName: "Farm Admin", Status: constants.StatusActive, Role: constants.RoleAdmin,
+		DisplayName:  "Farm Admin", Status: constants.StatusActive, Role: constants.RoleAdmin,
 		CreatedAt: time.Now().UTC(), Version: 1,
 	}
 }

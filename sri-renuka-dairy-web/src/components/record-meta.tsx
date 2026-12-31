@@ -4,11 +4,23 @@ import type { ReactNode } from "react";
 import type { Actor } from "@/lib/api/types";
 import { farmDateTime, visiblePersonName } from "@/lib/labels";
 
+export function actorRoleLabel(role?: string | null): string {
+  if (role === "ADMIN") {
+    return "Admin";
+  }
+  if (role === "OPERATOR" || role === "WORKER") {
+    return "Supervisor";
+  }
+  return "";
+}
+
 export function actorLabel(actor?: Actor | null): string {
   if (!actor) {
     return "Not recorded";
   }
-  return visiblePersonName(actor.display_name, actor.username) || "Not recorded";
+  const name = visiblePersonName(actor.display_name, actor.username) || "Not recorded";
+  const role = actorRoleLabel(actor.role);
+  return role ? `${name} · ${role}` : name;
 }
 
 export type RecordMetaTone = "default" | "locked";
@@ -60,7 +72,6 @@ export function ActorMeta({
         <span className="font-medium text-[#00313C]">{label}:</span>{" "}
         <span className="form-meta-actor__value font-medium">
           {actorLabel(actor)}
-          {actor?.username ? ` · ${actor.username}` : ""}
         </span>
       </span>
     </span>

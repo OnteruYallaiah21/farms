@@ -21,6 +21,9 @@ type Overview struct {
 	CattleAnimals     int              `json:"cattle_animals"`
 	MilkingAnimals    int              `json:"milking_animals"`
 	NonMilkingAnimals int              `json:"non_milking_animals"`
+	CalfAnimals       int              `json:"calf_animals"`
+	GrowingAnimals    int              `json:"growing_animals"`
+	AdultAnimals      int              `json:"adult_animals"`
 	ArrivedToday      int              `json:"arrived_today"`
 	MilkTodayLitres   string           `json:"milk_today_litres"`
 	MilkTodayEntries  int              `json:"milk_today_entries"`
@@ -80,10 +83,10 @@ type MilkYield struct {
 }
 
 type FeedYieldBucket struct {
-	Label      string `json:"label"`
-	Date       string `json:"date,omitempty"`
-	Kilograms  string `json:"kilograms"`
-	Entries    int    `json:"entries"`
+	Label     string `json:"label"`
+	Date      string `json:"date,omitempty"`
+	Kilograms string `json:"kilograms"`
+	Entries   int    `json:"entries"`
 }
 
 type FeedYield struct {

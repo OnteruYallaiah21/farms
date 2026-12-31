@@ -14,8 +14,8 @@ import (
 	"sri-renuka-dairy-api/internal/modules/audit"
 	"sri-renuka-dairy-api/internal/modules/auth"
 	"sri-renuka-dairy-api/internal/modules/bills"
-	"sri-renuka-dairy-api/internal/modules/dataarchive"
 	"sri-renuka-dairy-api/internal/modules/dailyactivity"
+	"sri-renuka-dairy-api/internal/modules/dataarchive"
 	"sri-renuka-dairy-api/internal/modules/farms"
 	"sri-renuka-dairy-api/internal/modules/feed"
 	"sri-renuka-dairy-api/internal/modules/finance"
@@ -77,7 +77,6 @@ func NewDependencies(cfg config.Config, log *slog.Logger, pool *pgxpool.Pool, to
 	usersModule := users.NewModule(pool, rolesModule.Service, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
 	farmsModule := farms.NewModule(pool, usersModule.Repository, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
 	authModule := auth.NewModule(pool, usersModule.Service, tokens, auditModule.Service, tx, cfg.AccessTokenTTL, cfg.RefreshTokenTTL, cfg.MaxJSONBodyBytes)
-	animalsModule := animals.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
 	reportsModule := reports.NewModule(pool)
 	financeModule := finance.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
 	store, err := storage.Open(context.Background(), storage.OpenConfig{
@@ -94,6 +93,7 @@ func NewDependencies(cfg config.Config, log *slog.Logger, pool *pgxpool.Pool, to
 		store = herdreports.UnavailableStore()
 	}
 	uploadLimit := int64(cfg.MaxUploadSizeMB) << 20
+	animalsModule := animals.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, store, cfg.MaxJSONBodyBytes, uploadLimit)
 	billsModule := bills.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, store, cfg.MaxJSONBodyBytes, uploadLimit)
 	milkModule := milk.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
 	milkSalesModule := milksales.NewModule(pool, auditModule.Service, tx, idempotencyModule.Service, cfg.MaxJSONBodyBytes)
@@ -104,12 +104,12 @@ func NewDependencies(cfg config.Config, log *slog.Logger, pool *pgxpool.Pool, to
 	dataArchiveModule := dataarchive.NewModule(pool, cfg.Database, auditModule.Service)
 
 	return &Dependencies{
-		Config:        cfg,
-		Logger:        log,
-		Pool:          pool,
-		Tokens:        tokens,
-		Metrics:       metrics,
-		Health:        monitoring.NewHealth(pool),
+		Config:  cfg,
+		Logger:  log,
+		Pool:    pool,
+		Tokens:  tokens,
+		Metrics: metrics,
+		Health:  monitoring.NewHealth(pool),
 		Limiter: middleware.NewRateLimiter(cfg.LoginRateLimit, cfg.LoginRateWindow).
 			WithSkip(func(r *http.Request) bool {
 				// Local web proxy and curl tests use loopback; avoid locking dev out after retries.

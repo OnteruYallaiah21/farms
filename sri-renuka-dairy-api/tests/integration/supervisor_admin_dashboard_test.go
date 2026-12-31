@@ -97,15 +97,15 @@ func TestAPI_SupervisorWritesReflectInAdminDashboard(t *testing.T) {
 
 	// Bill: operator submit → admin pending queue.
 	billStatus, billResp := postJSONBody(t, server.URL+"/api/v1/bills", operatorToken, map[string]any{
-		"vendor_name":  "Flow QA Vendor",
-		"bill_date":    farmDate,
-		"invoice_no":   "FLOW-INV-1",
-		"category":     "FEED",
-		"description":  "Supervisor flow test bill",
-		"total_inr":    "1500.00",
-		"paid_inr":     "0",
-		"method":       "UPI",
-		"receipt_ref":  "RCPT-FLOW-1",
+		"vendor_name": "Flow QA Vendor",
+		"bill_date":   farmDate,
+		"invoice_no":  "FLOW-INV-1",
+		"category":    "FEED",
+		"description": "Supervisor flow test bill",
+		"total_inr":   "1500.00",
+		"paid_inr":    "0",
+		"method":      "UPI",
+		"receipt_ref": "RCPT-FLOW-1",
 	})
 	if billStatus != http.StatusCreated {
 		t.Fatalf("operator bill status = %d body = %s", billStatus, billResp)

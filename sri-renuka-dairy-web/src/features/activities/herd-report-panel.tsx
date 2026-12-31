@@ -74,8 +74,8 @@ export function HerdReportPanel({
         </CollapsibleSection>
       ) : (
         <p className="text-sm leading-7 text-[#63666A]">
-          Supervisors report health issues, births, and deaths with a photo. Reported and dead buffaloes are not
-          active, so milk and feed cannot be entered for them.
+          Health, birth, and death reports appear here with the person who submitted them. Reported and dead
+          buffaloes are not active, so milk and feed cannot be entered for them.
         </p>
       )}
       <CollapsibleSection title="Submitted reports" icon={Camera} defaultOpen={standalone}>
@@ -105,6 +105,12 @@ export function HerdReportPanel({
                   {report.kind === "INCIDENT" && report.temperature_c ? (
                     <p className="mt-2 text-sm text-[#63666A]">Temperature: {report.temperature_c} °C</p>
                   ) : null}
+                  {report.kind === "BIRTH" && report.calf_no ? (
+                    <p className="mt-2 text-sm text-[#63666A]">
+                      Calf: {report.calf_no}
+                      {report.calf_name ? ` · ${report.calf_name}` : ""}
+                    </p>
+                  ) : null}
                   <p className="mt-2 text-sm leading-6 text-[#63666A]">{report.notes}</p>
                   <ReportPhoto
                     src={backendPath(`herd-reports/${report.id}/image`)}
@@ -129,13 +135,14 @@ function UnifiedReportForm({ animals }: { animals: Animal[] }) {
         return false;
       }
       if (kind === "BIRTH") {
-        return animal.sex === "FEMALE";
+        return animal.sex === "FEMALE" && animal.life_stage !== "CALF";
       }
       return true;
     });
   }, [animals, kind]);
 
   const [animalId, setAnimalId] = useState("");
+  const [calfId, setCalfId] = useState("");
   const [temperatureC, setTemperatureC] = useState("");
   const [notes, setNotes] = useState("");
   const [image, setImage] = useState<File | null>(null);
@@ -144,6 +151,20 @@ function UnifiedReportForm({ animals }: { animals: Animal[] }) {
   const requestKey = useRef<string | null>(null);
 
   const selectedId = animalId && eligible.some((a) => a.id === animalId) ? animalId : eligible[0]?.id ?? "";
+  const associatedCalves = useMemo(() => {
+    if (kind !== "BIRTH" || !selectedId) {
+      return [];
+    }
+    return animals.filter(
+      (animal) =>
+        animal.dam_id === selectedId &&
+        animal.status !== "DRAFT" &&
+        animal.status !== "EXITED" &&
+        animal.status !== "DEAD",
+    );
+  }, [animals, kind, selectedId]);
+  const selectedCalfId =
+    calfId && associatedCalves.some((calf) => calf.id === calfId) ? calfId : associatedCalves[0]?.id ?? "";
 
   useEffect(() => {
     if (animalId && !eligible.some((a) => a.id === animalId)) {
@@ -159,6 +180,9 @@ function UnifiedReportForm({ animals }: { animals: Animal[] }) {
       const body = new FormData();
       body.set("kind", kind);
       body.set("animal_id", selectedId);
+      if (kind === "BIRTH" && selectedCalfId) {
+        body.set("calf_id", selectedCalfId);
+      }
       body.set("notes", notes);
       if (kind === "INCIDENT") {
         body.set("temperature_c", temperatureC.trim());
@@ -180,10 +204,17 @@ function UnifiedReportForm({ animals }: { animals: Animal[] }) {
       setTemperatureC("");
       setImage(null);
       setFormError(null);
-      setSavedMessage(`${displayLabel(result.data.kind)} report saved for ${result.data.animal_no}.`);
+      setSavedMessage(
+        result.data.kind === "BIRTH"
+          ? `Birth report saved for ${result.data.animal_no}${result.data.calf_no ? ` · calf ${result.data.calf_no}` : ""}.`
+          : `${displayLabel(result.data.kind)} report saved for ${result.data.animal_no}.`,
+      );
       await queryClient.invalidateQueries({ queryKey: ["herd-reports"] });
       await queryClient.invalidateQueries({ queryKey: ["animals"] });
       await queryClient.invalidateQueries({ queryKey: ["animal-history", result.data.animal_id] });
+      if (result.data.calf_id) {
+        await queryClient.invalidateQueries({ queryKey: ["animal-history", result.data.calf_id] });
+      }
     },
     onError: (error) => {
       setSavedMessage(null);
@@ -259,6 +290,23 @@ function UnifiedReportForm({ animals }: { animals: Animal[] }) {
           )}
         </select>
       </label>
+      {kind === "BIRTH" ? (
+        <label className="form-label">
+          Associated calf
+          <select
+            className={`${inputClass} mt-1 w-full`}
+            value={selectedCalfId}
+            onChange={(event) => setCalfId(event.target.value)}
+          >
+            <option value="">No calf selected yet</option>
+            {associatedCalves.map((calf) => (
+              <option key={calf.id} value={calf.id}>
+                {animalLabel(calf)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       {kind === "INCIDENT" ? (
         <label className="form-label">
           Temperature (°C)

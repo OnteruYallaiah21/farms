@@ -30,10 +30,14 @@ export async function clientRequest<T>(
   const payload = await parseJson(response);
 
   if (!response.ok) {
+    const fallback =
+      response.status === 404
+        ? "That resource was not found on the server (HTTP 404)."
+        : `Request failed (HTTP ${response.status}).`;
     throw new ApiError(
       response.status,
       isApiErrorBody(payload) ? payload : null,
-      "The request could not be completed",
+      fallback,
     );
   }
 

@@ -121,6 +121,7 @@ export type Animal = {
   age_months?: number | null;
   origin: string;
   arrival_date: string;
+  dam_id?: string | null;
   shed_id: string;
   shed_name: string;
   colour?: string | null;
@@ -137,6 +138,7 @@ export type AnimalPurchase = {
   id: string;
   animal_id: string;
   seller_name: string;
+  seller_phone?: string | null;
   seller_village?: string | null;
   purchase_date: string;
   price_inr: string;
@@ -150,6 +152,7 @@ export type AnimalPurchase = {
     reference?: string | null;
     paid_at: string;
   }[];
+  attachments?: { id: string; name: string; media_type: string; size_bytes: number }[];
 };
 
 export type FinancialEntry = {
@@ -177,6 +180,7 @@ export type BillAttachment = {
 export type OperatingBill = {
   id: string;
   vendor_name: string;
+  vendor_phone?: string | null;
   bill_date: string;
   invoice_no?: string | null;
   category: string;
@@ -265,6 +269,9 @@ export type HerdReport = {
   animal_id: string;
   animal_no: string;
   animal_name?: string | null;
+  calf_id?: string | null;
+  calf_no?: string | null;
+  calf_name?: string | null;
   kind: string;
   notes: string;
   temperature_c?: string | null;
@@ -403,6 +410,9 @@ export type ReportOverview = {
   cattle_animals: number;
   milking_animals: number;
   non_milking_animals: number;
+  calf_animals: number;
+  growing_animals: number;
+  adult_animals: number;
   arrived_today: number;
   milk_today_litres: string;
   milk_today_entries: number;
@@ -428,12 +438,20 @@ export type AnimalArrival = {
   milk_eligibility: string;
 };
 
+export type HistoryRelatedAnimal = {
+  id: string;
+  animal_no: string;
+  name?: string | null;
+};
+
 export type AnimalHistoryEvent = {
   kind: string;
   title: string;
   detail: string;
   farm_date?: string | null;
   occurred_at: string;
+  actor?: Actor | null;
+  related_animal?: HistoryRelatedAnimal | null;
 };
 
 export type AnimalHistorySummary = {

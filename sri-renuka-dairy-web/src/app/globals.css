@@ -314,6 +314,21 @@ textarea.form-control {
   box-shadow: 0 0 0 3px rgb(0 178 169 / 0.2);
 }
 
+.form-control-date {
+  color-scheme: light;
+  cursor: pointer;
+}
+
+.form-control-date::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  padding: 0.2rem;
+  opacity: 0.75;
+}
+
+.form-control-date:focus::-webkit-calendar-picker-indicator {
+  opacity: 1;
+}
+
 .form-control.is-valid {
   border-color: #00B388;
 }

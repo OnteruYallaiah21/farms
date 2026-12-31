@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  Baby,
   Beef,
   CalendarDays,
   Droplets,
@@ -93,12 +94,9 @@ export function DashboardOverviewSections({
           Animals
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricTile href="/animals?species=BUFFALO" icon={Beef} label="Barre (బర్రె)" value={metrics?.buffalo_animals ?? 0} iconColors={moduleIconColors.buffalo} />
-          <MetricTile href="/animals?species=CATTLE" icon={PawPrint} label="Cattle" value={metrics?.cattle_animals ?? 0} iconColors={moduleIconColors.cattle} />
           <MetricTile href="/animals" icon={Users} label="Total animals" value={metrics?.animals_total ?? 0} iconColors={moduleIconColors.animals} />
-          <MetricTile href="/animals?status=ACTIVE" icon={PawPrint} label="Active" value={metrics?.active_animals ?? 0} iconColors={moduleIconColors.animals} />
-          <MetricTile href="/animals?sex=FEMALE" icon={Venus} label="Female" value={metrics?.female_animals ?? 0} iconColors={moduleIconColors.health} />
-          <MetricTile href="/animals?sex=MALE" icon={UserRound} label="Male" value={metrics?.male_animals ?? 0} iconColors={moduleIconColors.cattle} />
+          <MetricTile href="/animals?species=BUFFALO" icon={Beef} label="Buffaloes" value={metrics?.buffalo_animals ?? 0} iconColors={moduleIconColors.buffalo} />
+          <MetricTile href="/animals?species=CATTLE" icon={PawPrint} label="Cattle" value={metrics?.cattle_animals ?? 0} iconColors={moduleIconColors.cattle} />
           <MetricTile
             href="/animals?sex=FEMALE&milk_eligibility=ELIGIBLE&status=ACTIVE"
             icon={Milk}
@@ -107,6 +105,12 @@ export function DashboardOverviewSections({
             iconColors={moduleIconColors.milk}
           />
           <MetricTile href="/animals?herd=non_milking" icon={Droplets} label="Non-milking" value={metrics?.non_milking_animals ?? 0} iconColors={moduleIconColors.feed} />
+          <MetricTile href="/animals?sex=FEMALE" icon={Venus} label="Female" value={metrics?.female_animals ?? 0} iconColors={moduleIconColors.health} />
+          <MetricTile href="/animals?sex=MALE" icon={UserRound} label="Male" value={metrics?.male_animals ?? 0} iconColors={moduleIconColors.cattle} />
+          <MetricTile href="/animals?life_stage=CALF" icon={Baby} label="Calves" value={metrics?.calf_animals ?? metrics?.by_life_stage?.CALF ?? 0} iconColors={moduleIconColors.animals} />
+          <MetricTile href="/animals?life_stage=GROWING" icon={PawPrint} label="Growing" value={metrics?.growing_animals ?? metrics?.by_life_stage?.GROWING ?? 0} iconColors={moduleIconColors.feed} />
+          <MetricTile href="/animals?life_stage=ADULT" icon={Beef} label="Adults" value={metrics?.adult_animals ?? metrics?.by_life_stage?.ADULT ?? 0} iconColors={moduleIconColors.buffalo} />
+          <MetricTile href="/animals?status=ACTIVE" icon={PawPrint} label="Active" value={metrics?.active_animals ?? 0} iconColors={moduleIconColors.animals} />
           <MetricTile
             href={`/animals?arrival_date=${metrics?.farm_date ?? ""}`}
             icon={CalendarDays}
@@ -123,7 +127,7 @@ export function DashboardOverviewSections({
       {admin ? (
         <section className="space-y-3">
           <h2 className="font-serif text-2xl text-[#00313C]">Pending approvals</h2>
-          <p className="text-sm text-[#63666A]">Decide supervisor bills and correction requests. Seed data includes sample submissions.</p>
+          <p className="text-sm text-[#63666A]">Supervisor bills stay together here. Approve, ask for more info, or reject, and open View to see the bill.</p>
           <ApprovalsPanel />
         </section>
       ) : null}

@@ -11,6 +11,9 @@ export type HistoryEventVisual = {
 };
 
 function herdSubtype(event: AnimalHistoryEvent): "birth" | "death" | "incident" | "herd" {
+  if (event.kind === "OFFSPRING") {
+    return "birth";
+  }
   if (event.kind !== "HERD") {
     return "herd";
   }
@@ -150,7 +153,7 @@ export function countHistoryMetrics(events: AnimalHistoryEvent[]): {
       milk += 1;
     } else if (event.kind === "FEED") {
       feed += 1;
-    } else if (event.kind === "HERD") {
+    } else if (event.kind === "HERD" || event.kind === "OFFSPRING") {
       herd += 1;
     } else {
       other += 1;

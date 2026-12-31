@@ -21,4 +21,14 @@ describe("picklists", () => {
     expect(picklistDisplayByPicklist("customerKind", "OTHER")).toBe("Other customer (ఇతర కొనుగోలుదారు)");
     expect(picklistDisplayByPicklist("feedType", "OTHER")).toBe("Other feed (ఇతర దాణా)");
   });
+
+  it("animal colour and weight picklists include farm defaults", () => {
+    expect(picklistItems("animalColour")[0]?.value).toBe("Black");
+    const adultWeights = picklistItems("adultWeightKg");
+    expect(adultWeights[0]?.value).toBe("100");
+    expect(adultWeights[adultWeights.length - 1]?.value).toBe("700");
+    expect(adultWeights).toHaveLength(601);
+    expect(adultWeights.some((entry) => entry.value === "450")).toBe(true);
+    expect(picklistItems("calfWeightKg").some((entry) => entry.value === "35")).toBe(true);
+  });
 });

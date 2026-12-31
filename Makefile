@@ -71,7 +71,7 @@ docker-seed:
 	$(MAKE) -C sri-renuka-dairy-api docker-seed
 
 purge-demo-data:
-	$(MAKE) -C sri-renuka-dairy-api purge-demo-data
+	DB_HOST=127.0.0.1 DB_PORT=5434 DB_PASSWORD=dfms-local $(MAKE) -C sri-renuka-dairy-api purge-demo-data
 
 seed-demo:
 	$(MAKE) -C sri-renuka-dairy-api seed-demo

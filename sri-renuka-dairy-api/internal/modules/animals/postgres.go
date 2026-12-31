@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"sri-renuka-dairy-api/internal/platform/database"
+	apperrors "sri-renuka-dairy-api/internal/shared/errors"
 	"sri-renuka-dairy-api/internal/shared/pagination"
 )
 
@@ -86,9 +87,9 @@ func (r *PostgresRepository) CreateAnimal(ctx context.Context, animal Animal) er
 func (r *PostgresRepository) CreatePurchase(ctx context.Context, purchase Purchase) error {
 	_, err := database.Conn(ctx, r.pool).Exec(ctx, `
 		INSERT INTO animal_purchases (
-			id, farm_id, animal_id, seller_name, seller_village, purchase_date, price_inr, invoice_no, version, created_at
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW())
-	`, purchase.ID, purchase.FarmID, purchase.AnimalID, purchase.SellerName, purchase.SellerVillage, purchase.PurchaseDate, purchase.PriceINR, purchase.InvoiceNo, purchase.Version)
+			id, farm_id, animal_id, seller_name, seller_phone, seller_village, purchase_date, price_inr, invoice_no, version, created_at
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW())
+	`, purchase.ID, purchase.FarmID, purchase.AnimalID, purchase.SellerName, purchase.SellerPhone, purchase.SellerVillage, purchase.PurchaseDate, purchase.PriceINR, purchase.InvoiceNo, purchase.Version)
 	if err != nil {
 		return fmt.Errorf("insert purchase: %w", err)
 	}
@@ -137,11 +138,11 @@ func (r *PostgresRepository) AnimalExists(ctx context.Context, farmID, animalID 
 func (r *PostgresRepository) GetPurchase(ctx context.Context, farmID, animalID uuid.UUID) (Purchase, error) {
 	var purchase Purchase
 	err := database.Conn(ctx, r.pool).QueryRow(ctx, `
-		SELECT id, farm_id, animal_id, seller_name, seller_village, purchase_date, price_inr::text, invoice_no, version
+		SELECT id, farm_id, animal_id, seller_name, seller_phone, seller_village, purchase_date, price_inr::text, invoice_no, version
 		FROM animal_purchases
 		WHERE farm_id = $1 AND animal_id = $2
 	`, farmID, animalID).Scan(
-		&purchase.ID, &purchase.FarmID, &purchase.AnimalID, &purchase.SellerName, &purchase.SellerVillage,
+		&purchase.ID, &purchase.FarmID, &purchase.AnimalID, &purchase.SellerName, &purchase.SellerPhone, &purchase.SellerVillage,
 		&purchase.PurchaseDate, &purchase.PriceINR, &purchase.InvoiceNo, &purchase.Version,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -192,6 +193,63 @@ func (r *PostgresRepository) GetPurchase(ctx context.Context, farmID, animalID u
 	return purchase, paymentRows.Err()
 }
 
+func (r *PostgresRepository) InsertPurchaseAttachment(ctx context.Context, attachment PurchaseAttachment) error {
+	_, err := database.Conn(ctx, r.pool).Exec(ctx, `
+		INSERT INTO animal_purchase_attachments (
+			id, farm_id, purchase_id, storage_key, media_type, original_name, size_bytes, uploaded_by, created_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, attachment.ID, attachment.FarmID, attachment.PurchaseID, attachment.StorageKey, attachment.MediaType,
+		attachment.OriginalName, attachment.SizeBytes, attachment.UploadedBy, attachment.CreatedAt)
+	if err != nil {
+		return fmt.Errorf("insert purchase attachment: %w", err)
+	}
+	return nil
+}
+
+func (r *PostgresRepository) ListPurchaseAttachments(ctx context.Context, farmID, purchaseID uuid.UUID) ([]PurchaseAttachment, error) {
+	rows, err := database.Conn(ctx, r.pool).Query(ctx, `
+		SELECT id, farm_id, purchase_id, storage_key, media_type, original_name, size_bytes, uploaded_by, created_at
+		FROM animal_purchase_attachments
+		WHERE farm_id = $1 AND purchase_id = $2
+		ORDER BY created_at
+	`, farmID, purchaseID)
+	if err != nil {
+		return nil, fmt.Errorf("list purchase attachments: %w", err)
+	}
+	defer rows.Close()
+	items := make([]PurchaseAttachment, 0)
+	for rows.Next() {
+		var item PurchaseAttachment
+		if err := rows.Scan(
+			&item.ID, &item.FarmID, &item.PurchaseID, &item.StorageKey, &item.MediaType,
+			&item.OriginalName, &item.SizeBytes, &item.UploadedBy, &item.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+func (r *PostgresRepository) GetPurchaseAttachment(ctx context.Context, farmID, purchaseID, fileID uuid.UUID) (PurchaseAttachment, error) {
+	var item PurchaseAttachment
+	err := database.Conn(ctx, r.pool).QueryRow(ctx, `
+		SELECT id, farm_id, purchase_id, storage_key, media_type, original_name, size_bytes, uploaded_by, created_at
+		FROM animal_purchase_attachments
+		WHERE farm_id = $1 AND purchase_id = $2 AND id = $3
+	`, farmID, purchaseID, fileID).Scan(
+		&item.ID, &item.FarmID, &item.PurchaseID, &item.StorageKey, &item.MediaType,
+		&item.OriginalName, &item.SizeBytes, &item.UploadedBy, &item.CreatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return PurchaseAttachment{}, apperrors.ErrNotFound
+	}
+	if err != nil {
+		return PurchaseAttachment{}, fmt.Errorf("get purchase attachment: %w", err)
+	}
+	return item, nil
+}
+
 func (r *PostgresRepository) ListAnimals(ctx context.Context, farmID uuid.UUID, filter ListFilter, params pagination.Params) ([]Animal, int, error) {
 	where := []string{"a.farm_id = $1"}
 	args := []any{farmID}
@@ -229,6 +287,11 @@ func (r *PostgresRepository) ListAnimals(ctx context.Context, farmID uuid.UUID, 
 	if filter.ArrivalDate != "" {
 		where = append(where, fmt.Sprintf("a.arrival_date = $%d", next))
 		args = append(args, filter.ArrivalDate)
+		next++
+	}
+	if filter.LifeStage != "" {
+		where = append(where, fmt.Sprintf("a.life_stage = $%d", next))
+		args = append(args, filter.LifeStage)
 		next++
 	}
 	clause := strings.Join(where, " AND ")

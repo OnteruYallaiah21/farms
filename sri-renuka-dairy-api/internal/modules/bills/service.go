@@ -9,12 +9,13 @@ import (
 
 	"sri-renuka-dairy-api/internal/middleware"
 	"sri-renuka-dairy-api/internal/modules/audit"
-	"sri-renuka-dairy-api/internal/platform/storage"
 	"sri-renuka-dairy-api/internal/modules/finance"
+	"sri-renuka-dairy-api/internal/platform/storage"
 	"sri-renuka-dairy-api/internal/shared/actors"
 	"sri-renuka-dairy-api/internal/shared/constants"
 	apperrors "sri-renuka-dairy-api/internal/shared/errors"
 	"sri-renuka-dairy-api/internal/shared/pagination"
+	"sri-renuka-dairy-api/internal/shared/phone"
 )
 
 type TransactionRunner interface {
@@ -22,11 +23,11 @@ type TransactionRunner interface {
 }
 
 type Service struct {
-	repository   *PostgresRepository
-	audit        *audit.Service
-	tx           TransactionRunner
-	actors       *actors.Directory
-	store        storage.Store
+	repository    *PostgresRepository
+	audit         *audit.Service
+	tx            TransactionRunner
+	actors        *actors.Directory
+	store         storage.Store
 	maxUploadSize int64
 }
 
@@ -108,6 +109,10 @@ func (s *Service) Create(ctx context.Context, actor middleware.Principal, req Cr
 	if err != nil {
 		return Bill{}, err
 	}
+	vendorPhone, err := phone.Optional(req.VendorPhone, "vendor_phone")
+	if err != nil {
+		return Bill{}, err
+	}
 	now := time.Now().UTC()
 	status := "DRAFT"
 	var submittedAt *time.Time
@@ -127,6 +132,7 @@ func (s *Service) Create(ctx context.Context, actor middleware.Principal, req Cr
 		ID:          uuid.New(),
 		FarmID:      actor.FarmID,
 		VendorName:  strings.TrimSpace(req.VendorName),
+		VendorPhone: vendorPhone,
 		BillDate:    billDate,
 		InvoiceNo:   finance.OptionalString(req.InvoiceNo),
 		Category:    req.Category,
@@ -203,6 +209,10 @@ func (s *Service) Update(ctx context.Context, actor middleware.Principal, billID
 	if err != nil {
 		return Bill{}, err
 	}
+	vendorPhone, err := phone.Optional(req.VendorPhone, "vendor_phone")
+	if err != nil {
+		return Bill{}, err
+	}
 	receiptRef := finance.OptionalString(req.ReceiptRef)
 	count, err := s.repository.CountAttachments(ctx, billID)
 	if err != nil {
@@ -217,6 +227,7 @@ func (s *Service) Update(ctx context.Context, actor middleware.Principal, billID
 	}
 	updated := current
 	updated.VendorName = strings.TrimSpace(req.VendorName)
+	updated.VendorPhone = vendorPhone
 	updated.BillDate = billDate
 	updated.InvoiceNo = finance.OptionalString(req.InvoiceNo)
 	updated.Category = req.Category

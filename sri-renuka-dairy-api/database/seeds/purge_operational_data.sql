@@ -43,6 +43,9 @@ WHERE farm_id = :'farm_id'::uuid;
 DELETE FROM financial_entries
 WHERE farm_id = :'farm_id'::uuid;
 
+DELETE FROM animal_purchase_attachments
+WHERE purchase_id IN (SELECT id FROM animal_purchases WHERE farm_id = :'farm_id'::uuid);
+
 DELETE FROM animal_purchase_payments
 WHERE purchase_id IN (SELECT id FROM animal_purchases WHERE farm_id = :'farm_id'::uuid);
 

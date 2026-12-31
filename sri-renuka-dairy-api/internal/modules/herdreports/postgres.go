@@ -26,19 +26,20 @@ func NewPostgresRepository(pool *pgxpool.Pool) *PostgresRepository {
 }
 
 const reportSelect = `
-		SELECT r.id, r.farm_id, r.animal_id, a.animal_no, a.name, r.kind, r.notes, r.temperature_c::text, r.farm_date,
+		SELECT r.id, r.farm_id, r.animal_id, a.animal_no, a.name, r.calf_id, c.animal_no, c.name, r.kind, r.notes, r.temperature_c::text, r.farm_date,
 		       r.image_key, r.image_content_type, r.image_size_bytes, r.reported_by, r.reported_at, r.created_at, r.version
 		FROM herd_reports r
 		INNER JOIN animals a ON a.id = r.animal_id
+		LEFT JOIN animals c ON c.id = r.calf_id
 	`
 
 func (r *PostgresRepository) GetAnimal(ctx context.Context, farmID, animalID uuid.UUID) (AnimalRef, error) {
 	var animal AnimalRef
 	err := database.Conn(ctx, r.pool).QueryRow(ctx, `
-		SELECT id, animal_no, name, sex, status, version
+		SELECT id, animal_no, name, sex, status, life_stage, dam_id, version
 		FROM animals
 		WHERE farm_id = $1 AND id = $2
-	`, farmID, animalID).Scan(&animal.ID, &animal.AnimalNo, &animal.Name, &animal.Sex, &animal.Status, &animal.Version)
+	`, farmID, animalID).Scan(&animal.ID, &animal.AnimalNo, &animal.Name, &animal.Sex, &animal.Status, &animal.LifeStage, &animal.DamID, &animal.Version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return AnimalRef{}, ErrAnimalNotFound
 	}
@@ -69,10 +70,10 @@ func (r *PostgresRepository) UpdateAnimalStatus(ctx context.Context, farmID, ani
 func (r *PostgresRepository) Create(ctx context.Context, item Report) error {
 	_, err := database.Conn(ctx, r.pool).Exec(ctx, `
 		INSERT INTO herd_reports (
-			id, farm_id, animal_id, kind, notes, temperature_c, farm_date, image_key, image_content_type, image_size_bytes,
+			id, farm_id, animal_id, calf_id, kind, notes, temperature_c, farm_date, image_key, image_content_type, image_size_bytes,
 			reported_by, reported_at, created_at, version
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-	`, item.ID, item.FarmID, item.AnimalID, item.Kind, item.Notes, item.TemperatureC, item.FarmDate, item.ImageKey, item.ImageContentType,
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+	`, item.ID, item.FarmID, item.AnimalID, item.CalfID, item.Kind, item.Notes, item.TemperatureC, item.FarmDate, item.ImageKey, item.ImageContentType,
 		item.ImageSizeBytes, item.ReportedBy, item.ReportedAt, item.CreatedAt, item.Version)
 	if err != nil {
 		return fmt.Errorf("insert herd report: %w", err)
@@ -133,7 +134,7 @@ type rowScanner interface {
 func scanReport(row rowScanner) (Report, error) {
 	var item Report
 	err := row.Scan(
-		&item.ID, &item.FarmID, &item.AnimalID, &item.AnimalNo, &item.AnimalName, &item.Kind, &item.Notes, &item.TemperatureC, &item.FarmDate,
+		&item.ID, &item.FarmID, &item.AnimalID, &item.AnimalNo, &item.AnimalName, &item.CalfID, &item.CalfNo, &item.CalfName, &item.Kind, &item.Notes, &item.TemperatureC, &item.FarmDate,
 		&item.ImageKey, &item.ImageContentType, &item.ImageSizeBytes, &item.ReportedBy, &item.ReportedAt, &item.CreatedAt, &item.Version,
 	)
 	return item, err

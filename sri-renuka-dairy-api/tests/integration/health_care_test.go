@@ -18,9 +18,9 @@ func TestAPI_HealthHoldsAndTreatments(t *testing.T) {
 	assertStatus(t, server.URL+"/api/v1/health-holds?page=1&page_size=20", adminToken, http.StatusOK)
 
 	holdPayload := map[string]any{
-		"animal_id":         animalID,
-		"restriction_kind":  "MILK",
-		"reason":            "Fever observed during evening check",
+		"animal_id":        animalID,
+		"restriction_kind": "MILK",
+		"reason":           "Fever observed during evening check",
 	}
 	status, body := postJSONBody(t, server.URL+"/api/v1/health-holds", operatorToken, holdPayload)
 	if status != http.StatusCreated {

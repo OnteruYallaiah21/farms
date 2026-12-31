@@ -25,6 +25,7 @@ const requiredUiPaths = [
   `herd-reports/${sampleUuid}/image`,
   "animal-change-requests",
   `animal-change-requests/${sampleUuid}/decisions`,
+  `animals/${sampleUuid}`,
   `animals/${sampleUuid}/purchase`,
   `animals/${sampleUuid}/status`,
 ];

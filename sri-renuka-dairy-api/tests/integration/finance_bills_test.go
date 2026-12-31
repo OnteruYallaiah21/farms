@@ -57,24 +57,26 @@ func TestAPI_AdminFinanceBillsAndApprovals(t *testing.T) {
 	}
 
 	status, body = postJSONBody(t, server.URL+"/api/v1/bills", operatorToken, map[string]any{
-		"vendor_name": "Green Feeds",
-		"bill_date":   "2026-12-24",
-		"invoice_no":  "GF-11",
-		"category":    "FEED",
-		"description": "Cattle feed bags",
-		"total_inr":   "4800.00",
-		"paid_inr":    "0",
-		"method":      "UPI",
-		"receipt_ref": "RCPT-11",
-		"submit":      true,
+		"vendor_name":  "Green Feeds",
+		"vendor_phone": "9876543210",
+		"bill_date":    "2026-12-24",
+		"invoice_no":   "GF-11",
+		"category":     "FEED",
+		"description":  "Cattle feed bags",
+		"total_inr":    "4800.00",
+		"paid_inr":     "0",
+		"method":       "UPI",
+		"receipt_ref":  "RCPT-11",
+		"submit":       true,
 	})
 	if status != http.StatusCreated {
 		t.Fatalf("bill status = %d body = %s", status, body)
 	}
 	var created struct {
 		Data struct {
-			ID          string `json:"id"`
-			Version     int    `json:"version"`
+			ID          string  `json:"id"`
+			Version     int     `json:"version"`
+			VendorPhone *string `json:"vendor_phone"`
 			SubmittedBy struct {
 				Username string `json:"username"`
 			} `json:"submitted_by"`
@@ -85,6 +87,9 @@ func TestAPI_AdminFinanceBillsAndApprovals(t *testing.T) {
 	}
 	if created.Data.SubmittedBy.Username != "operator" {
 		t.Fatalf("expected bill submitter metadata: %s", body)
+	}
+	if created.Data.VendorPhone == nil || *created.Data.VendorPhone != "9876543210" {
+		t.Fatalf("vendor_phone = %v body = %s", created.Data.VendorPhone, body)
 	}
 
 	assertStatus(t, server.URL+"/api/v1/bills?status=SUBMITTED", adminToken, http.StatusOK)

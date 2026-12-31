@@ -34,6 +34,7 @@ export function BillPurchaseEditDialog({
   const updateRequestKey = useRef<string | null>(null);
   const idBase = useId();
   const [vendorName, setVendorName] = useState("");
+  const [vendorPhone, setVendorPhone] = useState("");
   const [billDate, setBillDate] = useState("");
   const [invoiceNo, setInvoiceNo] = useState("");
   const [category, setCategory] = useState("FEED");
@@ -52,6 +53,7 @@ export function BillPurchaseEditDialog({
       return;
     }
     setVendorName(bill.vendor_name);
+    setVendorPhone(bill.vendor_phone ?? "");
     setBillDate(bill.bill_date);
     setInvoiceNo(bill.invoice_no ?? "");
     setCategory(bill.category);
@@ -85,6 +87,7 @@ export function BillPurchaseEditDialog({
           method: "PATCH",
           body: JSON.stringify({
             vendor_name: vendorName,
+            vendor_phone: vendorPhone,
             bill_date: billDate,
             invoice_no: invoiceNo,
             category,
@@ -137,6 +140,7 @@ export function BillPurchaseEditDialog({
         <EditModalRecordCard
           rows={[
             { label: "Vendor", value: bill.vendor_name },
+            { label: "Vendor phone", value: bill.vendor_phone || "—" },
             { label: "Bill date", value: bill.bill_date },
             { label: "Status", value: displayLabel(bill.status) },
             { label: "Receipt file", value: receiptNames },
@@ -157,6 +161,17 @@ export function BillPurchaseEditDialog({
             value={vendorName}
             onChange={(e) => setVendorName(e.target.value)}
             required
+          />
+        </EditModalField>
+        <EditModalField label="Vendor phone number" htmlFor={`${idBase}-phone`}>
+          <input
+            id={`${idBase}-phone`}
+            className={editModalInputClass}
+            type="tel"
+            inputMode="tel"
+            value={vendorPhone}
+            onChange={(e) => setVendorPhone(e.target.value)}
+            placeholder="Optional"
           />
         </EditModalField>
         <EditModalField label="Bill date" htmlFor={`${idBase}-date`}>

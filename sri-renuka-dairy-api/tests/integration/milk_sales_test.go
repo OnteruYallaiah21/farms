@@ -33,18 +33,18 @@ func TestAPI_MilkSalesOperatorFlow(t *testing.T) {
 	}
 
 	saleStatus, saleBody := postJSONBody(t, server.URL+"/api/v1/milk-sales", operatorToken, map[string]any{
-		"customer_id":         customer.Data.ID,
-		"quantity_litres":     "12",
-		"rate_per_litre_inr":  "65",
-		"payment_method":      "CASH",
-		"notes":               "morning delivery",
+		"customer_id":        customer.Data.ID,
+		"quantity_litres":    "12",
+		"rate_per_litre_inr": "65",
+		"payment_method":     "CASH",
+		"notes":              "morning delivery",
 	})
 	if saleStatus != http.StatusCreated {
 		t.Fatalf("create sale status = %d body = %s", saleStatus, saleBody)
 	}
 	var sale struct {
 		Data struct {
-			ID      string `json:"id"`
+			ID             string `json:"id"`
 			TotalINR       string `json:"total_inr"`
 			CustomerName   string `json:"customer_name"`
 			QuantityLitres string `json:"quantity_litres"`

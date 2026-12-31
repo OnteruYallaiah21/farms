@@ -9,10 +9,12 @@ import (
 
 	"sri-renuka-dairy-api/internal/middleware"
 	"sri-renuka-dairy-api/internal/modules/audit"
+	"sri-renuka-dairy-api/internal/platform/storage"
 	"sri-renuka-dairy-api/internal/shared/actors"
 	"sri-renuka-dairy-api/internal/shared/constants"
 	apperrors "sri-renuka-dairy-api/internal/shared/errors"
 	"sri-renuka-dairy-api/internal/shared/pagination"
+	"sri-renuka-dairy-api/internal/shared/phone"
 )
 
 type TransactionRunner interface {
@@ -20,14 +22,26 @@ type TransactionRunner interface {
 }
 
 type Service struct {
-	repository Repository
-	audit      *audit.Service
-	tx         TransactionRunner
-	actors     *actors.Directory
+	repository    Repository
+	audit         *audit.Service
+	tx            TransactionRunner
+	actors        *actors.Directory
+	store         storage.Store
+	maxUploadSize int64
 }
 
-func NewService(repository Repository, auditService *audit.Service, tx TransactionRunner, directory *actors.Directory) *Service {
-	return &Service{repository: repository, audit: auditService, tx: tx, actors: directory}
+func NewService(repository Repository, auditService *audit.Service, tx TransactionRunner, directory *actors.Directory, store storage.Store, maxUploadBytes int64) *Service {
+	if maxUploadBytes <= 0 {
+		maxUploadBytes = 10 << 20
+	}
+	return &Service{
+		repository:    repository,
+		audit:         auditService,
+		tx:            tx,
+		actors:        directory,
+		store:         store,
+		maxUploadSize: maxUploadBytes,
+	}
 }
 
 func (s *Service) ListSheds(ctx context.Context, farmID uuid.UUID) ([]Shed, error) {
@@ -35,6 +49,12 @@ func (s *Service) ListSheds(ctx context.Context, farmID uuid.UUID) ([]Shed, erro
 }
 
 func (s *Service) List(ctx context.Context, farmID uuid.UUID, filter ListFilter, params pagination.Params) ([]Animal, pagination.Meta, error) {
+	if filter.LifeStage != "" && filter.LifeStage != "CALF" && filter.LifeStage != "GROWING" && filter.LifeStage != "ADULT" {
+		return nil, pagination.Meta{}, apperrors.Validation("Request validation failed", []apperrors.FieldError{{
+			Field:   "life_stage",
+			Message: "life_stage must be CALF, GROWING, or ADULT",
+		}})
+	}
 	animals, total, err := s.repository.ListAnimals(ctx, farmID, filter, params)
 	if err != nil {
 		return nil, pagination.Meta{}, err
@@ -91,6 +111,115 @@ func (s *Service) UpdateStatus(ctx context.Context, actor middleware.Principal, 
 				"reason": strings.TrimSpace(req.Reason),
 			},
 			Reason:    strings.TrimSpace(req.Reason),
+			RequestID: requestID,
+		})
+	})
+	if err != nil {
+		return Animal{}, err
+	}
+	return s.Get(ctx, actor.FarmID, animal.ID)
+}
+
+func (s *Service) Update(ctx context.Context, actor middleware.Principal, animalID uuid.UUID, req UpdateAnimalRequest, requestID string) (Animal, error) {
+	if actor.Role != constants.RoleAdmin {
+		return Animal{}, apperrors.ErrPermissionDenied
+	}
+	expectedVersion := req.expectedVersion()
+	if expectedVersion < 1 {
+		return Animal{}, apperrors.Validation("Request validation failed", []apperrors.FieldError{{
+			Field:   "expected_version",
+			Message: "expected_version is required",
+		}})
+	}
+	animal, err := s.repository.GetAnimal(ctx, actor.FarmID, animalID)
+	if err != nil {
+		return Animal{}, err
+	}
+	if animal.Version != expectedVersion {
+		return Animal{}, apperrors.ErrConflict
+	}
+	proposed, err := normalizeProposed(ProposedAnimalDetails{
+		AnimalNo:        animal.AnimalNo,
+		EarTag:          req.EarTag,
+		Name:            req.Name,
+		Species:         req.Species,
+		Sex:             req.Sex,
+		Breed:           req.Breed,
+		LifeStage:       req.LifeStage,
+		DOB:             req.DOB,
+		AgeYears:        req.AgeYears,
+		AgeMonths:       req.AgeMonths,
+		ArrivalDate:     req.ArrivalDate,
+		ShedID:          req.ShedID,
+		Colour:          req.Colour,
+		Marks:           req.Marks,
+		InitialWeightKg: req.InitialWeightKg,
+		MilkEligibility: req.MilkEligibility,
+	})
+	if err != nil {
+		return Animal{}, err
+	}
+	updated, err := s.applyProposed(ctx, actor.FarmID, animal, proposed)
+	if err != nil {
+		return Animal{}, err
+	}
+	if strings.TrimSpace(req.DamID) != "" {
+		damID, err := uuid.Parse(strings.TrimSpace(req.DamID))
+		if err != nil {
+			return Animal{}, apperrors.Validation("Request validation failed", []apperrors.FieldError{{Field: "dam_id", Message: "dam_id is invalid"}})
+		}
+		if damID == animal.ID {
+			return Animal{}, apperrors.Validation("Request validation failed", []apperrors.FieldError{{Field: "dam_id", Message: "An animal cannot be its own mother"}})
+		}
+		exists, err := s.repository.AnimalExists(ctx, actor.FarmID, damID)
+		if err != nil {
+			return Animal{}, err
+		}
+		if !exists {
+			return Animal{}, apperrors.Validation("Request validation failed", []apperrors.FieldError{{Field: "dam_id", Message: "dam animal was not found"}})
+		}
+		updated.DamID = &damID
+	}
+	reason := strings.TrimSpace(req.Reason)
+	err = s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		if err := s.repository.UpdateAnimal(ctx, updated, actor.UserID, expectedVersion); err != nil {
+			return err
+		}
+		return s.audit.Record(ctx, audit.RecordInput{
+			FarmID:       &actor.FarmID,
+			UserID:       &actor.UserID,
+			Module:       "animals",
+			Action:       "update_animal",
+			ResourceType: "animal",
+			ResourceID:   &animal.ID,
+			PreviousValues: map[string]any{
+				"ear_tag":           animal.EarTag,
+				"name":              animal.Name,
+				"species":           animal.Species,
+				"sex":               animal.Sex,
+				"breed":             animal.Breed,
+				"life_stage":        animal.LifeStage,
+				"shed_id":           animal.ShedID.String(),
+				"colour":            animal.Colour,
+				"marks":             animal.Marks,
+				"initial_weight_kg": animal.InitialWeightKg,
+				"milk_eligibility":  animal.MilkEligibility,
+			},
+			UpdatedValues: map[string]any{
+				"ear_tag":           updated.EarTag,
+				"name":              updated.Name,
+				"species":           updated.Species,
+				"sex":               updated.Sex,
+				"breed":             updated.Breed,
+				"life_stage":        updated.LifeStage,
+				"shed_id":           updated.ShedID.String(),
+				"colour":            updated.Colour,
+				"marks":             updated.Marks,
+				"initial_weight_kg": updated.InitialWeightKg,
+				"milk_eligibility":  updated.MilkEligibility,
+				"reason":            reason,
+			},
+			Reason:    reason,
 			RequestID: requestID,
 		})
 	})
@@ -277,6 +406,10 @@ func buildPurchase(farmID, animalID uuid.UUID, req RegisterPurchaseRequest) (Pur
 	if err != nil {
 		return Purchase{}, err
 	}
+	sellerPhone, err := phone.Optional(req.SellerPhone, "seller_phone")
+	if err != nil {
+		return Purchase{}, err
+	}
 	costs := make([]PurchaseCost, 0, len(req.ExtraCosts))
 	for _, item := range req.ExtraCosts {
 		amount, err := parseMoney(item.AmountINR)
@@ -309,6 +442,7 @@ func buildPurchase(farmID, animalID uuid.UUID, req RegisterPurchaseRequest) (Pur
 		FarmID:        farmID,
 		AnimalID:      animalID,
 		SellerName:    strings.TrimSpace(req.SellerName),
+		SellerPhone:   sellerPhone,
 		SellerVillage: optionalString(req.SellerVillage),
 		PurchaseDate:  purchaseDate,
 		PriceINR:      price,

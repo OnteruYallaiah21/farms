@@ -1,6 +1,7 @@
 package animals
 
 import (
+	"strings"
 	"time"
 
 	"sri-renuka-dairy-api/internal/shared/actors"
@@ -57,17 +58,26 @@ type PurchasePaymentResponse struct {
 	PaidAt    string  `json:"paid_at"`
 }
 
+type PurchaseAttachmentResponse struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	MediaType string `json:"media_type"`
+	Size      int64  `json:"size_bytes"`
+}
+
 type PurchaseResponse struct {
-	ID            string                    `json:"id"`
-	AnimalID      string                    `json:"animal_id"`
-	SellerName    string                    `json:"seller_name"`
-	SellerVillage *string                   `json:"seller_village,omitempty"`
-	PurchaseDate  string                    `json:"purchase_date"`
-	PriceINR      string                    `json:"price_inr"`
-	InvoiceNo     *string                   `json:"invoice_no,omitempty"`
-	ExtraCosts    []PurchaseCostResponse    `json:"extra_costs"`
-	Payments      []PurchasePaymentResponse `json:"payments"`
-	Version       int                       `json:"version"`
+	ID            string                       `json:"id"`
+	AnimalID      string                       `json:"animal_id"`
+	SellerName    string                       `json:"seller_name"`
+	SellerPhone   *string                      `json:"seller_phone,omitempty"`
+	SellerVillage *string                      `json:"seller_village,omitempty"`
+	PurchaseDate  string                       `json:"purchase_date"`
+	PriceINR      string                       `json:"price_inr"`
+	InvoiceNo     *string                      `json:"invoice_no,omitempty"`
+	ExtraCosts    []PurchaseCostResponse       `json:"extra_costs"`
+	Payments      []PurchasePaymentResponse    `json:"payments"`
+	Attachments   []PurchaseAttachmentResponse `json:"attachments,omitempty"`
+	Version       int                          `json:"version"`
 }
 
 func dateString(value *time.Time) *string {
@@ -154,7 +164,7 @@ func ToChangeRequestResponse(item ChangeRequest) ChangeRequestResponse {
 	}
 }
 
-func ToPurchaseResponse(purchase Purchase) PurchaseResponse {
+func ToPurchaseResponse(purchase Purchase, attachments []PurchaseAttachment) PurchaseResponse {
 	costs := make([]PurchaseCostResponse, 0, len(purchase.Costs))
 	for _, cost := range purchase.Costs {
 		costs = append(costs, PurchaseCostResponse{Type: cost.Type, Payee: cost.Payee, AmountINR: cost.AmountINR})
@@ -170,27 +180,49 @@ func ToPurchaseResponse(purchase Purchase) PurchaseResponse {
 			PaidAt:    payment.PaidAt.UTC().Format(time.RFC3339),
 		})
 	}
+	files := make([]PurchaseAttachmentResponse, 0, len(attachments))
+	for _, file := range attachments {
+		name := "bill"
+		if file.OriginalName != nil && strings.TrimSpace(*file.OriginalName) != "" {
+			name = *file.OriginalName
+		}
+		files = append(files, PurchaseAttachmentResponse{
+			ID:        file.ID.String(),
+			Name:      name,
+			MediaType: file.MediaType,
+			Size:      file.SizeBytes,
+		})
+	}
 	return PurchaseResponse{
-
 		ID:            purchase.ID.String(),
 		AnimalID:      purchase.AnimalID.String(),
 		SellerName:    purchase.SellerName,
+		SellerPhone:   purchase.SellerPhone,
 		SellerVillage: purchase.SellerVillage,
 		PurchaseDate:  purchase.PurchaseDate.Format("2006-01-02"),
 		PriceINR:      purchase.PriceINR,
 		InvoiceNo:     purchase.InvoiceNo,
 		ExtraCosts:    costs,
 		Payments:      payments,
+		Attachments:   files,
 		Version:       purchase.Version,
 	}
 }
 
+type HistoryRelatedAnimalResponse struct {
+	ID       string  `json:"id"`
+	AnimalNo string  `json:"animal_no"`
+	Name     *string `json:"name,omitempty"`
+}
+
 type HistoryEventResponse struct {
-	Kind       string  `json:"kind"`
-	Title      string  `json:"title"`
-	Detail     string  `json:"detail"`
-	FarmDate   *string `json:"farm_date,omitempty"`
-	OccurredAt string  `json:"occurred_at"`
+	Kind          string                        `json:"kind"`
+	Title         string                        `json:"title"`
+	Detail        string                        `json:"detail"`
+	FarmDate      *string                       `json:"farm_date,omitempty"`
+	OccurredAt    string                        `json:"occurred_at"`
+	Actor         *actors.Response              `json:"actor,omitempty"`
+	RelatedAnimal *HistoryRelatedAnimalResponse `json:"related_animal,omitempty"`
 }
 
 type AnimalHistorySummaryResponse struct {
@@ -202,9 +234,9 @@ type AnimalHistorySummaryResponse struct {
 }
 
 type AnimalHistoryResponse struct {
-	Animal  AnimalResponse              `json:"animal"`
+	Animal  AnimalResponse               `json:"animal"`
 	Summary AnimalHistorySummaryResponse `json:"summary"`
-	Events  []HistoryEventResponse      `json:"events"`
+	Events  []HistoryEventResponse       `json:"events"`
 }
 
 func ToHistoryResponse(history AnimalHistory) AnimalHistoryResponse {
@@ -219,6 +251,14 @@ func ToHistoryResponse(history AnimalHistory) AnimalHistoryResponse {
 		if event.FarmDate != nil {
 			formatted := event.FarmDate.Format("2006-01-02")
 			item.FarmDate = &formatted
+		}
+		item.Actor = actors.ToResponse(event.Actor)
+		if event.RelatedAnimal != nil {
+			item.RelatedAnimal = &HistoryRelatedAnimalResponse{
+				ID:       event.RelatedAnimal.ID.String(),
+				AnimalNo: event.RelatedAnimal.AnimalNo,
+				Name:     event.RelatedAnimal.Name,
+			}
 		}
 		events = append(events, item)
 	}

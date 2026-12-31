@@ -49,6 +49,11 @@ collection:
         schema:
           type: string
           format: date
+      - name: life_stage
+        in: query
+        schema:
+          type: string
+          enum: [CALF, GROWING, ADULT]
     responses:
       '200':
         description: Success
@@ -143,7 +148,7 @@ item:
       Authentication: Bearer JWT required.
       Permission: `animals.update`.
       Roles: ADMIN.
-      Status: designed. Implementation follows this catalog.
+      Status: implemented.
     security:
       - bearerAuth: []
     parameters:

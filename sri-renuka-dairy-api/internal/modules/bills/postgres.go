@@ -34,10 +34,10 @@ func NewPostgresRepository(pool *pgxpool.Pool) *PostgresRepository {
 func (r *PostgresRepository) Create(ctx context.Context, bill Bill) error {
 	_, err := database.Conn(ctx, r.pool).Exec(ctx, `
 		INSERT INTO operating_bills (
-			id, farm_id, vendor_name, bill_date, invoice_no, category, description, total_inr, paid_inr,
+			id, farm_id, vendor_name, vendor_phone, bill_date, invoice_no, category, description, total_inr, paid_inr,
 			method, receipt_ref, notes, status, submitted_by, submitted_at, created_by, created_at, version
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
-	`, bill.ID, bill.FarmID, bill.VendorName, bill.BillDate, bill.InvoiceNo, bill.Category, bill.Description, bill.TotalINR, bill.PaidINR,
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+	`, bill.ID, bill.FarmID, bill.VendorName, bill.VendorPhone, bill.BillDate, bill.InvoiceNo, bill.Category, bill.Description, bill.TotalINR, bill.PaidINR,
 		bill.Method, bill.ReceiptRef, bill.Notes, bill.Status, bill.SubmittedBy, bill.SubmittedAt, bill.CreatedBy, bill.CreatedAt, bill.Version)
 	if err != nil {
 		return fmt.Errorf("insert bill: %w", err)
@@ -50,23 +50,24 @@ func (r *PostgresRepository) UpdateEditable(ctx context.Context, bill Bill, oper
 	tag, err := database.Conn(ctx, r.pool).Exec(ctx, `
 		UPDATE operating_bills
 		SET vendor_name = $5,
-		    bill_date = $6,
-		    invoice_no = $7,
-		    category = $8,
-		    description = $9,
-		    total_inr = $10,
-		    paid_inr = $11,
-		    method = $12,
-		    receipt_ref = $13,
-		    notes = $14,
+		    vendor_phone = $6,
+		    bill_date = $7,
+		    invoice_no = $8,
+		    category = $9,
+		    description = $10,
+		    total_inr = $11,
+		    paid_inr = $12,
+		    method = $13,
+		    receipt_ref = $14,
+		    notes = $15,
 		    status = CASE WHEN status = 'RETURNED' THEN 'SUBMITTED' ELSE status END,
 		    submitted_by = CASE WHEN status = 'RETURNED' THEN $4 ELSE submitted_by END,
-		    submitted_at = CASE WHEN status = 'RETURNED' THEN $15 ELSE submitted_at END,
+		    submitted_at = CASE WHEN status = 'RETURNED' THEN $16 ELSE submitted_at END,
 		    updated_at = NOW(),
 		    version = version + 1
 		WHERE farm_id = $1 AND id = $2 AND created_by = $4 AND version = $3
 		  AND status IN ('DRAFT', 'SUBMITTED', 'RETURNED')
-	`, bill.FarmID, bill.ID, bill.Version, operatorID, bill.VendorName, bill.BillDate, bill.InvoiceNo, bill.Category,
+	`, bill.FarmID, bill.ID, bill.Version, operatorID, bill.VendorName, bill.VendorPhone, bill.BillDate, bill.InvoiceNo, bill.Category,
 		bill.Description, bill.TotalINR, bill.PaidINR, bill.Method, bill.ReceiptRef, bill.Notes, now)
 	if err != nil {
 		return fmt.Errorf("update bill: %w", err)
@@ -79,7 +80,7 @@ func (r *PostgresRepository) UpdateEditable(ctx context.Context, bill Bill, oper
 
 func (r *PostgresRepository) Get(ctx context.Context, farmID, billID uuid.UUID) (Bill, error) {
 	bill, err := scanBill(database.Conn(ctx, r.pool).QueryRow(ctx, `
-		SELECT id, farm_id, vendor_name, bill_date, invoice_no, category, description, total_inr::text, paid_inr::text,
+		SELECT id, farm_id, vendor_name, vendor_phone, bill_date, invoice_no, category, description, total_inr::text, paid_inr::text,
 			method, receipt_ref, notes, status, submitted_by, submitted_at, created_by, created_at, version
 		FROM operating_bills
 		WHERE farm_id = $1 AND id = $2
@@ -119,7 +120,7 @@ func (r *PostgresRepository) List(ctx context.Context, farmID uuid.UUID, filter 
 	}
 	args = append(args, params.PageSize, params.Offset)
 	rows, err := database.Conn(ctx, r.pool).Query(ctx, fmt.Sprintf(`
-		SELECT id, farm_id, vendor_name, bill_date, invoice_no, category, description, total_inr::text, paid_inr::text,
+		SELECT id, farm_id, vendor_name, vendor_phone, bill_date, invoice_no, category, description, total_inr::text, paid_inr::text,
 			method, receipt_ref, notes, status, submitted_by, submitted_at, created_by, created_at, version
 		FROM operating_bills
 		WHERE %s
@@ -269,7 +270,7 @@ func (r *PostgresRepository) SubmitBill(ctx context.Context, farmID, billID, ope
 func scanBill(row scanner) (Bill, error) {
 	var bill Bill
 	err := row.Scan(
-		&bill.ID, &bill.FarmID, &bill.VendorName, &bill.BillDate, &bill.InvoiceNo, &bill.Category, &bill.Description,
+		&bill.ID, &bill.FarmID, &bill.VendorName, &bill.VendorPhone, &bill.BillDate, &bill.InvoiceNo, &bill.Category, &bill.Description,
 		&bill.TotalINR, &bill.PaidINR, &bill.Method, &bill.ReceiptRef, &bill.Notes, &bill.Status, &bill.SubmittedBy,
 		&bill.SubmittedAt, &bill.CreatedBy, &bill.CreatedAt, &bill.Version,
 	)

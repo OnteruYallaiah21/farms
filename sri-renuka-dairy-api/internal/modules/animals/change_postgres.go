@@ -34,13 +34,14 @@ func (r *PostgresRepository) UpdateAnimal(ctx context.Context, animal Animal, up
 		    marks = $14,
 		    initial_weight_kg = $15,
 		    milk_eligibility = $16,
-		    updated_by = $17,
+		    dam_id = $17,
+		    updated_by = $18,
 		    updated_at = NOW(),
 		    version = version + 1
-		WHERE id = $18 AND farm_id = $19 AND version = $20
+		WHERE id = $19 AND farm_id = $20 AND version = $21
 	`, animal.AnimalNo, animal.EarTag, animal.Name, animal.Species, animal.Sex, animal.Breed, animal.LifeStage,
 		animal.DOB, animal.AgeYears, animal.AgeMonths, animal.ArrivalDate, animal.ShedID, animal.Colour, animal.Marks,
-		animal.InitialWeightKg, animal.MilkEligibility, updatedBy, animal.ID, animal.FarmID, expectedVersion)
+		animal.InitialWeightKg, animal.MilkEligibility, animal.DamID, updatedBy, animal.ID, animal.FarmID, expectedVersion)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {

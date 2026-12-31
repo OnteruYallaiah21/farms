@@ -36,7 +36,7 @@ export function HealthView() {
 
   const animals = useQuery({
     queryKey: ["animals", "health"],
-    queryFn: () => clientRequest<Animal[]>(backendPath("animals?status=ACTIVE&page=1&page_size=100")),
+    queryFn: () => clientRequest<Animal[]>(backendPath("animals?page=1&page_size=100")),
   });
   const activeHolds = useQuery({
     queryKey: ["health-holds", "ACTIVE"],
@@ -148,7 +148,9 @@ export function HealthView() {
     return <LoadingPanel message="Loading health records…" />;
   }
 
-  const animalList = animals.data?.data ?? [];
+  const animalList = (animals.data?.data ?? []).filter(
+    (animal) => animal.status === "ACTIVE" || animal.status === "REPORTED",
+  );
   const holds = activeHolds.data?.data ?? [];
   const treatmentRows = treatments.data?.data ?? [];
   const incidents = reports.data?.data ?? [];
@@ -338,12 +340,12 @@ export function HealthView() {
         </div>
         {isReadOnlyAdmin ? (
           <div className="md:col-span-2">
-            <h2 className="font-serif text-xl text-[#00313C]">Supervisor incident photos</h2>
+            <h2 className="font-serif text-xl text-[#00313C]">Incident, birth, and death reports</h2>
             <p className="mt-1 text-sm text-[#63666A]">
-              Open each report to view the image the supervisor uploaded (stored securely; not visible without your login).
+              Each report shows the person who submitted it. Open a report to see the attached photo.
             </p>
             <div className="mt-4">
-              <HerdReportPanel canSubmit={false} standalone />
+              <HerdReportPanel canSubmit standalone />
             </div>
           </div>
         ) : (

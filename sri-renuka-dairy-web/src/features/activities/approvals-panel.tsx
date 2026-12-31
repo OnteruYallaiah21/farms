@@ -1,16 +1,16 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ClipboardCheck, Receipt, RotateCcw, X } from "lucide-react";
+import { Check, ClipboardCheck, Eye, MessageSquare, Receipt, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { ActionButton } from "@/components/action-button";
 import { LabeledField } from "@/components/labeled-field";
 import { CollapsibleSection } from "@/components/collapsible-section";
+import { ModalDialog } from "@/components/modal-dialog";
 import { ActorMeta, actorLabel, TimeMeta } from "@/components/record-meta";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "@/components/status-panel";
 import { BillAttachmentPreview } from "@/features/activities/bill-attachment-preview";
-import { BillReceiptLinks } from "@/features/activities/bill-receipt-links";
 import { backendPath, clientRequest, nextIdempotencyKey, withIdempotencyKey } from "@/lib/api/client";
 import type { AnimalChangeRequest, OperatingBill } from "@/lib/api/types";
 import { barreFieldCaption } from "@/lib/breeds/breed-labels";
@@ -19,62 +19,75 @@ import { displayLabel } from "@/lib/labels";
 
 const inputClass = "form-control";
 
+type BillDecision = "approve" | "return" | "reject";
+
 export function ApprovalsPanel() {
   const queryClient = useQueryClient();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [viewBillId, setViewBillId] = useState<string | null>(null);
   const [selectedChangeId, setSelectedChangeId] = useState<string | null>(null);
-  const [comment, setComment] = useState("");
+  const [billNotes, setBillNotes] = useState<Record<string, string>>({});
   const [changeComment, setChangeComment] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
+  const [billError, setBillError] = useState<string | null>(null);
   const [changeError, setChangeError] = useState<string | null>(null);
+  const [decidingBillId, setDecidingBillId] = useState<string | null>(null);
   const decisionRequestKey = useRef<string | null>(null);
   const changeDecisionKey = useRef<string | null>(null);
 
   const pending = useQuery({
     queryKey: ["pending-bills"],
-    queryFn: () => clientRequest<OperatingBill[]>(backendPath("bills?status=SUBMITTED&page=1&page_size=50")),
+    queryFn: () => clientRequest<OperatingBill[]>(backendPath("bills?status=SUBMITTED&page=1&page_size=100")),
   });
   const pendingChanges = useQuery({
     queryKey: ["pending-animal-changes"],
     queryFn: () => clientRequest<AnimalChangeRequest[]>(backendPath("animal-change-requests?status=PENDING&page=1&page_size=50")),
   });
 
-  const selected = (pending.data?.data ?? []).find((bill) => bill.id === selectedId) ?? null;
+  const list = pending.data?.data ?? [];
+  const viewBill = list.find((bill) => bill.id === viewBillId) ?? null;
   const selectedChange = (pendingChanges.data?.data ?? []).find((item) => item.id === selectedChangeId) ?? null;
 
   const decide = useMutation({
-    mutationFn: (decision: "approve" | "return" | "reject") => {
-      if (!selected) {
-        throw new Error("Select a bill first");
-      }
-      if (comment.trim().length < 3) {
-        throw new Error("Add a decision comment of at least 3 characters");
+    mutationFn: ({ bill, decision }: { bill: OperatingBill; decision: BillDecision }) => {
+      const notes = (billNotes[bill.id] ?? "").trim();
+      if (decision !== "approve" && notes.length < 3) {
+        throw new Error("Add notes of at least 3 characters for Need more info or Reject");
       }
       if (!decisionRequestKey.current) {
         decisionRequestKey.current = nextIdempotencyKey();
       }
       return clientRequest<OperatingBill>(
-        backendPath(`bills/${selected.id}/decisions`),
+        backendPath(`bills/${bill.id}/decisions`),
         withIdempotencyKey(decisionRequestKey.current, {
           method: "POST",
           body: JSON.stringify({
             decision,
-            comment,
-            expected_version: selected.version,
+            comment: notes.length >= 3 ? notes : "Approved",
+            expected_version: bill.version,
           }),
         }),
       );
     },
-    onSuccess: async () => {
+    onMutate: ({ bill }) => {
+      setDecidingBillId(bill.id);
+      setBillError(null);
+    },
+    onSuccess: async (_result, { bill }) => {
       decisionRequestKey.current = null;
-      setComment("");
-      setSelectedId(null);
-      setFormError(null);
+      setBillNotes((current) => {
+        const next = { ...current };
+        delete next[bill.id];
+        return next;
+      });
+      if (viewBillId === bill.id) {
+        setViewBillId(null);
+      }
+      setDecidingBillId(null);
       await queryClient.invalidateQueries({ queryKey: ["pending-bills"] });
       await queryClient.invalidateQueries({ queryKey: ["bills"] });
     },
     onError: (error) => {
-      setFormError(error instanceof Error ? error.message : "Decision could not be saved");
+      setDecidingBillId(null);
+      setBillError(error instanceof Error ? error.message : "Decision could not be saved");
     },
   });
 
@@ -122,7 +135,6 @@ export function ApprovalsPanel() {
     return <ErrorPanel title="Approvals unavailable" message={pending.error?.message ?? pendingChanges.error?.message ?? "Could not load approvals"} />;
   }
 
-  const list = pending.data?.data ?? [];
   const changeList = pendingChanges.data?.data ?? [];
 
   return (
@@ -203,89 +215,113 @@ export function ApprovalsPanel() {
       ) : null}
 
       {list.length === 0 ? (
-        <EmptyPanel title="No pending bills" message="Submitted operator expenses will wait here. Any farm admin can approve them." />
+        <EmptyPanel title="No pending bills" message="Submitted supervisor bills stay together here until an admin decides them." />
       ) : (
-        <CollapsibleSection title="Bills waiting for a decision" icon={Receipt}>
-          <div className="table-scroll surface-card rounded-2xl">
-            <table className="min-w-full text-left text-sm">
-              <thead className="border-b border-[rgb(136_139_141_/_0.3)] bg-white text-[#63666A]">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Vendor</th>
-                  <th className="px-4 py-3 font-medium">Description</th>
-                  <th className="px-4 py-3 font-medium">Total</th>
-                  <th className="px-4 py-3 font-medium">Receipt</th>
-                  <th className="px-4 py-3 font-medium">Submitted by</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((bill) => (
-                  <tr key={bill.id} className="border-t border-[rgb(136_139_141_/_0.3)]">
-                    <td className="px-4 py-3">
-                      <button type="button" className="link-contact underline" onClick={() => setSelectedId(bill.id)}>
-                        {bill.vendor_name}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3">{bill.description}</td>
-                    <td className="px-4 py-3">₹{bill.total_inr}</td>
-                    <td className="px-4 py-3">
-                      <span className="block">{bill.receipt_ref || "—"}</span>
-                      <BillReceiptLinks billId={bill.id} attachments={bill.attachments} />
-                    </td>
-                    <td className="px-4 py-3">{actorLabel(bill.submitted_by)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <CollapsibleSection title="Bills waiting for a decision" icon={Receipt} defaultOpen>
+          <p className="mb-3 text-sm text-[#63666A]">
+            Every bill submitted by the supervisor stays in this list. Approve closes the bill. Need more info sends it back with your notes. Open View to see the full bill and receipt.
+          </p>
+          <div className="space-y-3">
+            {list.map((bill) => {
+              const busy = decide.isPending && decidingBillId === bill.id;
+              return (
+                <article key={bill.id} className="surface-card space-y-3 rounded-2xl p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-medium text-[#00313C]">
+                        {bill.vendor_name} · ₹{bill.total_inr}
+                      </h3>
+                      <p className="mt-1 text-sm text-[#63666A]">{bill.description}</p>
+                      <p className="mt-1 text-sm text-[#63666A]">Submitted by {actorLabel(bill.submitted_by)}</p>
+                    </div>
+                    <ActionButton type="button" icon={Eye} className="btn btn-secondary" onClick={() => setViewBillId(bill.id)}>
+                      View
+                    </ActionButton>
+                  </div>
+                  <LabeledField label="Notes" hint="Optional for Approve. Required for Need more info or Reject.">
+                    <textarea
+                      className={`${inputClass} min-h-20 w-full`}
+                      value={billNotes[bill.id] ?? ""}
+                      onChange={(event) =>
+                        setBillNotes((current) => ({
+                          ...current,
+                          [bill.id]: event.target.value,
+                        }))
+                      }
+                    />
+                  </LabeledField>
+                  <div className="flex flex-wrap gap-2">
+                    <ActionButton
+                      type="button"
+                      icon={Check}
+                      loading={busy}
+                      loadingLabel="Saving…"
+                      className="btn btn-primary"
+                      disabled={decide.isPending}
+                      onClick={() => decide.mutate({ bill, decision: "approve" })}
+                    >
+                      Approve
+                    </ActionButton>
+                    <ActionButton
+                      type="button"
+                      icon={MessageSquare}
+                      loading={busy}
+                      loadingLabel="Saving…"
+                      className="btn btn-secondary"
+                      disabled={decide.isPending}
+                      onClick={() => decide.mutate({ bill, decision: "return" })}
+                    >
+                      Need more info
+                    </ActionButton>
+                    <ActionButton
+                      type="button"
+                      icon={X}
+                      loading={busy}
+                      loadingLabel="Saving…"
+                      className="btn btn-ghost"
+                      disabled={decide.isPending}
+                      onClick={() => decide.mutate({ bill, decision: "reject" })}
+                    >
+                      Reject
+                    </ActionButton>
+                  </div>
+                </article>
+              );
+            })}
           </div>
+          {billError ? <p className="mt-3 text-sm text-[#9b3d2f]">{billError}</p> : null}
         </CollapsibleSection>
       )}
 
-      {selected ? (
-        <CollapsibleSection title={selected.vendor_name} icon={Receipt}>
-          <form className="space-y-3" onSubmit={(event) => event.preventDefault()}>
-            <p className="text-sm text-[#63666A]">
-              {selected.description} · ₹{selected.total_inr} · receipt {selected.receipt_ref || "—"}. Any farm admin can approve this bill.
-            </p>
-            {selected.attachments?.length ? (
-              selected.attachments.map((file) => (
-                <BillAttachmentPreview key={file.id} billId={selected.id} file={file} />
-              ))
-            ) : (
-              <p className="text-sm text-[#63666A]">No receipt file attached — return the bill to the supervisor if a PDF or photo is required.</p>
-            )}
-            <ActorMeta label="Submitted by" actor={selected.submitted_by} />
-            <TimeMeta label="Submitted at" value={selected.submitted_at} />
-            <p className="text-sm text-[#63666A]">
-              Invoice {selected.invoice_no || "not recorded"} · paid ₹{selected.paid_inr}
-              {selected.method ? ` · ${displayLabel(selected.method)}` : ""}
-              {selected.notes ? ` · ${selected.notes}` : ""}
-              {selected.bill_date ? ` · bill date ${selected.bill_date}` : ""}
-              {` · ${displayLabel(selected.category)}`}
-            </p>
-            <LabeledField label="Decision comment" hint={`Required for ${selected.vendor_name} — approve, return, or reject`}>
-              <textarea
-                className={`${inputClass} min-h-24 w-full`}
-                value={comment}
-                onChange={(event) => setComment(event.target.value)}
-                required
-                minLength={3}
-              />
-            </LabeledField>
-            <div className="flex flex-wrap gap-2">
-              <ActionButton type="button" icon={Check} loading={decide.isPending} loadingLabel="Saving…" className="btn btn-primary" onClick={() => decide.mutate("approve")}>
-                Approve
-              </ActionButton>
-              <ActionButton type="button" icon={RotateCcw} loading={decide.isPending} loadingLabel="Saving…" className="btn btn-secondary" onClick={() => decide.mutate("return")}>
-                Return
-              </ActionButton>
-              <ActionButton type="button" icon={X} loading={decide.isPending} loadingLabel="Saving…" className="btn btn-ghost" onClick={() => decide.mutate("reject")}>
-                Reject
-              </ActionButton>
-            </div>
-            {formError ? <p className="text-sm text-[#9b3d2f]">{formError}</p> : null}
-          </form>
-        </CollapsibleSection>
-      ) : null}
+      <ModalDialog open={Boolean(viewBill)} title={viewBill ? `${viewBill.vendor_name} bill` : "Bill details"} onClose={() => setViewBillId(null)} size="wide">
+        {viewBill ? <BillDecisionDetails bill={viewBill} /> : null}
+      </ModalDialog>
+    </div>
+  );
+}
+
+function BillDecisionDetails({ bill }: { bill: OperatingBill }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-[#63666A]">
+        {bill.description} · ₹{bill.total_inr}
+      </p>
+      <ActorMeta label="Submitted by" actor={bill.submitted_by} />
+      <TimeMeta label="Submitted at" value={bill.submitted_at} />
+      <div className="grid gap-2 text-sm text-[#63666A] sm:grid-cols-2">
+        <p>Phone: {bill.vendor_phone || "Not recorded"}</p>
+        <p>Invoice: {bill.invoice_no || "Not recorded"}</p>
+        <p>Bill date: {bill.bill_date}</p>
+        <p>Category: {displayLabel(bill.category)}</p>
+        <p>Paid: ₹{bill.paid_inr}{bill.method ? ` · ${displayLabel(bill.method)}` : ""}</p>
+        <p>Receipt: {bill.receipt_ref || "Not recorded"}</p>
+      </div>
+      {bill.notes ? <p className="text-sm text-[#63666A]">Supervisor notes: {bill.notes}</p> : null}
+      {bill.attachments?.length ? (
+        bill.attachments.map((file) => <BillAttachmentPreview key={file.id} billId={bill.id} file={file} />)
+      ) : (
+        <p className="text-sm text-[#63666A]">No receipt file attached. Use Need more info if a PDF or photo is required.</p>
+      )}
     </div>
   );
 }

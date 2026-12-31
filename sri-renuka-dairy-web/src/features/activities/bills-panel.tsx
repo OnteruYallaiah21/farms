@@ -44,6 +44,7 @@ export function BillsPanel({
   const [editingVersion, setEditingVersion] = useState(1);
   const [billToEdit, setBillToEdit] = useState<OperatingBill | null>(null);
   const [vendorName, setVendorName] = useState("");
+  const [vendorPhone, setVendorPhone] = useState("");
   const [billDate, setBillDate] = useState(todayLocal);
   const [invoiceNo, setInvoiceNo] = useState("");
   const [category, setCategory] = useState("FEED");
@@ -63,6 +64,7 @@ export function BillsPanel({
     setEditingBillId(null);
     setEditingVersion(1);
     setVendorName("");
+    setVendorPhone("");
     setBillDate(todayLocal());
     setInvoiceNo("");
     setCategory("FEED");
@@ -83,6 +85,7 @@ export function BillsPanel({
     setEditingBillId(bill.id);
     setEditingVersion(bill.version);
     setVendorName(bill.vendor_name);
+    setVendorPhone(bill.vendor_phone ?? "");
     setBillDate(bill.bill_date);
     setInvoiceNo(bill.invoice_no ?? "");
     setCategory(bill.category);
@@ -115,6 +118,7 @@ export function BillsPanel({
           method: "POST",
           body: JSON.stringify({
             vendor_name: vendorName,
+            vendor_phone: vendorPhone,
             bill_date: billDate,
             invoice_no: invoiceNo,
             category,
@@ -171,6 +175,7 @@ export function BillsPanel({
           method: "PATCH",
           body: JSON.stringify({
             vendor_name: vendorName,
+            vendor_phone: vendorPhone,
             bill_date: billDate,
             invoice_no: invoiceNo,
             category,
@@ -246,6 +251,16 @@ export function BillsPanel({
             </p>
             <LabeledField label="Vendor name">
               <input className={inputClass} value={vendorName} onChange={(event) => setVendorName(event.target.value)} required />
+            </LabeledField>
+            <LabeledField label="Vendor phone number" hint="Optional. Include this if the vendor has a phone number.">
+              <input
+                className={inputClass}
+                type="tel"
+                inputMode="tel"
+                value={vendorPhone}
+                onChange={(event) => setVendorPhone(event.target.value)}
+                placeholder="10-digit mobile number"
+              />
             </LabeledField>
             <LabeledField label="Bill date">
               <input className={inputClass} type="date" value={billDate} onChange={(event) => setBillDate(event.target.value)} required />
@@ -367,6 +382,7 @@ export function BillTable({
           <thead className="border-b border-[rgb(136_139_141_/_0.3)] bg-white text-[#63666A]">
             <tr>
               <th className="px-4 py-3 font-medium">Vendor</th>
+              <th className="px-4 py-3 font-medium">Phone</th>
               <th className="px-4 py-3 font-medium">Date</th>
               <th className="px-4 py-3 font-medium">Description</th>
               <th className="px-4 py-3 font-medium">Total</th>
@@ -385,6 +401,7 @@ export function BillTable({
                   className={`border-t border-[rgb(136_139_141_/_0.3)] ${active ? "bg-[#E8F8F6]" : ""}`}
                 >
                   <td className="px-4 py-3">{bill.vendor_name}</td>
+                  <td className="px-4 py-3">{bill.vendor_phone || "—"}</td>
                   <td className="px-4 py-3">{bill.bill_date}</td>
                   <td className="px-4 py-3">{bill.description}</td>
                   <td className="px-4 py-3">₹{bill.total_inr}</td>
@@ -422,6 +439,7 @@ export function BillTable({
         <thead className="border-b border-[rgb(136_139_141_/_0.3)] bg-white text-[#63666A]">
           <tr>
             <th className="px-4 py-3 font-medium">Vendor</th>
+            <th className="px-4 py-3 font-medium">Phone</th>
             <th className="px-4 py-3 font-medium">Date</th>
             <th className="px-4 py-3 font-medium">Invoice</th>
             <th className="px-4 py-3 font-medium">Category</th>
@@ -442,6 +460,7 @@ export function BillTable({
           {bills.map((bill) => (
             <tr key={bill.id} className="border-t border-[rgb(136_139_141_/_0.3)]">
               <td className="px-4 py-3">{bill.vendor_name}</td>
+              <td className="px-4 py-3">{bill.vendor_phone || "—"}</td>
               <td className="px-4 py-3">{bill.bill_date}</td>
               <td className="px-4 py-3">{bill.invoice_no || "—"}</td>
               <td className="px-4 py-3">{displayLabel(bill.category)}</td>

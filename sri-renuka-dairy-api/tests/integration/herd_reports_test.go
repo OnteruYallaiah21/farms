@@ -46,9 +46,23 @@ func TestAPI_HerdReportsDeactivateAnimalsForMilkAndFeed(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	adminReportStatus, adminReportBody := postHerdReport(t, server.URL, adminToken, "INCIDENT", animal.Data.ID, "Admin should not submit")
-	if adminReportStatus != http.StatusForbidden {
+	adminReportStatus, adminReportBody := postHerdReport(t, server.URL, adminToken, "INCIDENT", animal.Data.ID, "Admin recorded the incident")
+	if adminReportStatus != http.StatusCreated {
 		t.Fatalf("admin report status = %d body = %s", adminReportStatus, adminReportBody)
+	}
+	var adminReport struct {
+		Data struct {
+			ReportedBy struct {
+				Username string `json:"username"`
+				Role     string `json:"role"`
+			} `json:"reported_by"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(adminReportBody), &adminReport); err != nil {
+		t.Fatal(err)
+	}
+	if adminReport.Data.ReportedBy.Username != "admin" || adminReport.Data.ReportedBy.Role != "ADMIN" {
+		t.Fatalf("admin report actor = %+v body = %s", adminReport.Data.ReportedBy, adminReportBody)
 	}
 
 	incidentStatus, incidentBody := postHerdReport(t, server.URL, workerToken, "INCIDENT", animal.Data.ID, "Limping on the left side")
@@ -149,6 +163,132 @@ func TestAPI_HerdReportsDeactivateAnimalsForMilkAndFeed(t *testing.T) {
 	}
 }
 
+func TestAPI_BirthOnAssociatedCalfUpdatesMotherCount(t *testing.T) {
+	server := harness.StartAPI(t)
+	adminToken := login(t, server.URL, "admin", "Admin123!")
+	workerToken := login(t, server.URL, "worker", "Worker123!")
+
+	motherStatus, motherBody := postJSONBody(t, server.URL+"/api/v1/animals", adminToken, map[string]any{
+		"animal_no":        "BUF-610",
+		"name":             "Ganga",
+		"species":          "BUFFALO",
+		"sex":              "FEMALE",
+		"life_stage":       "ADULT",
+		"age_years":        5,
+		"origin":           "BORN_HERE",
+		"arrival_date":     "2026-12-01",
+		"shed_id":          "33333333-3333-3333-3333-333333333332",
+		"milk_eligibility": "ELIGIBLE",
+	})
+	if motherStatus != http.StatusCreated {
+		t.Fatalf("mother register status = %d body = %s", motherStatus, motherBody)
+	}
+	var mother struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(motherBody), &mother); err != nil {
+		t.Fatal(err)
+	}
+
+	calfStatus, calfBody := postJSONBody(t, server.URL+"/api/v1/animals", adminToken, map[string]any{
+		"animal_no":        "BUF-611",
+		"name":             "Ganga Calf",
+		"species":          "BUFFALO",
+		"sex":              "FEMALE",
+		"life_stage":       "CALF",
+		"age_months":       1,
+		"origin":           "BORN_HERE",
+		"arrival_date":     "2026-12-01",
+		"dam_id":           mother.Data.ID,
+		"shed_id":          "33333333-3333-3333-3333-333333333332",
+		"milk_eligibility": "PENDING",
+	})
+	if calfStatus != http.StatusCreated {
+		t.Fatalf("calf register status = %d body = %s", calfStatus, calfBody)
+	}
+	var calf struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(calfBody), &calf); err != nil {
+		t.Fatal(err)
+	}
+
+	beforeStatus, beforeBody := getJSONBody(t, server.URL+"/api/v1/animals/"+mother.Data.ID+"/history", adminToken)
+	if beforeStatus != http.StatusOK {
+		t.Fatalf("history before birth status = %d body = %s", beforeStatus, beforeBody)
+	}
+	var before struct {
+		Data struct {
+			Summary struct {
+				BirthReports int `json:"birth_reports"`
+			} `json:"summary"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(beforeBody), &before); err != nil {
+		t.Fatal(err)
+	}
+	if before.Data.Summary.BirthReports < 1 {
+		t.Fatalf("mother birth count before report = %d", before.Data.Summary.BirthReports)
+	}
+
+	birthStatus, birthBody := postHerdReportOnCalf(t, server.URL, workerToken, calf.Data.ID, "Birth reported on the associated calf")
+	if birthStatus != http.StatusCreated {
+		t.Fatalf("birth on calf status = %d body = %s", birthStatus, birthBody)
+	}
+	var birth struct {
+		Data struct {
+			AnimalID string  `json:"animal_id"`
+			CalfID   *string `json:"calf_id"`
+			Kind     string  `json:"kind"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(birthBody), &birth); err != nil {
+		t.Fatal(err)
+	}
+	if birth.Data.Kind != "BIRTH" || birth.Data.AnimalID != mother.Data.ID {
+		t.Fatalf("birth was not stored against the mother: %s", birthBody)
+	}
+	if birth.Data.CalfID == nil || *birth.Data.CalfID != calf.Data.ID {
+		t.Fatalf("birth calf_id = %v body = %s", birth.Data.CalfID, birthBody)
+	}
+
+	afterStatus, afterBody := getJSONBody(t, server.URL+"/api/v1/animals/"+mother.Data.ID+"/history", adminToken)
+	if afterStatus != http.StatusOK {
+		t.Fatalf("history after birth status = %d body = %s", afterStatus, afterBody)
+	}
+	var after struct {
+		Data struct {
+			Summary struct {
+				BirthReports int `json:"birth_reports"`
+			} `json:"summary"`
+			Events []struct {
+				Kind  string `json:"kind"`
+				Title string `json:"title"`
+			} `json:"events"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(afterBody), &after); err != nil {
+		t.Fatal(err)
+	}
+	if after.Data.Summary.BirthReports < 1 {
+		t.Fatalf("mother birth count after associated calf birth = %d", after.Data.Summary.BirthReports)
+	}
+	foundBirth := false
+	for _, event := range after.Data.Events {
+		if event.Kind == "HERD" && event.Title == "Birth reported" {
+			foundBirth = true
+			break
+		}
+	}
+	if !foundBirth {
+		t.Fatalf("mother history missing birth report: %s", afterBody)
+	}
+}
+
 type animalStatus struct {
 	Status  string `json:"status"`
 	Version int    `json:"version"`
@@ -182,12 +322,25 @@ func getAnimal(t *testing.T, base, token, id string) animalStatus {
 	return body.Data
 }
 
+func postHerdReportOnCalf(t *testing.T, base, token, calfID, notes string) (int, string) {
+	t.Helper()
+	return postHerdReportFields(t, base, token, "BIRTH", calfID, "", notes)
+}
+
 func postHerdReport(t *testing.T, base, token, kind, animalID, notes string) (int, string) {
+	t.Helper()
+	return postHerdReportFields(t, base, token, kind, animalID, "", notes)
+}
+
+func postHerdReportFields(t *testing.T, base, token, kind, animalID, calfID, notes string) (int, string) {
 	t.Helper()
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
 	_ = writer.WriteField("kind", kind)
 	_ = writer.WriteField("animal_id", animalID)
+	if calfID != "" {
+		_ = writer.WriteField("calf_id", calfID)
+	}
 	_ = writer.WriteField("notes", notes)
 	if kind == "INCIDENT" {
 		_ = writer.WriteField("temperature_c", "39.5")

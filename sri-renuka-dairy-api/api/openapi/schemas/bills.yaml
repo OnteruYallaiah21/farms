@@ -21,6 +21,11 @@ CreateBillRequest:
   properties:
     supplier_name:
       type: string
+    vendor_name:
+      type: string
+    vendor_phone:
+      type: string
+      description: Optional vendor phone number. Stored as digits.
     invoice_no:
       type: string
     bill_date:
@@ -74,6 +79,10 @@ Bill:
       type: string
       format: uuid
     supplier_name:
+      type: string
+    vendor_name:
+      type: string
+    vendor_phone:
       type: string
     invoice_no:
       type: string

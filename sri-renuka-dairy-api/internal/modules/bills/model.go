@@ -12,6 +12,7 @@ type Bill struct {
 	ID              uuid.UUID
 	FarmID          uuid.UUID
 	VendorName      string
+	VendorPhone     *string
 	BillDate        time.Time
 	InvoiceNo       *string
 	Category        string
@@ -34,16 +35,16 @@ type Bill struct {
 }
 
 type Attachment struct {
-	ID            uuid.UUID
-	FarmID        uuid.UUID
-	BillID        uuid.UUID
-	Revision      int
-	StorageKey    string
-	MediaType     string
-	OriginalName  *string
-	SizeBytes     int64
-	UploadedBy    uuid.UUID
-	CreatedAt     time.Time
+	ID           uuid.UUID
+	FarmID       uuid.UUID
+	BillID       uuid.UUID
+	Revision     int
+	StorageKey   string
+	MediaType    string
+	OriginalName *string
+	SizeBytes    int64
+	UploadedBy   uuid.UUID
+	CreatedAt    time.Time
 }
 
 type Decision struct {
@@ -57,6 +58,7 @@ type Decision struct {
 
 type UpdateBillRequest struct {
 	VendorName  string `json:"vendor_name" validate:"required,min=2,max=200"`
+	VendorPhone string `json:"vendor_phone" validate:"omitempty,max=40"`
 	BillDate    string `json:"bill_date" validate:"required"`
 	InvoiceNo   string `json:"invoice_no" validate:"omitempty,max=80"`
 	Category    string `json:"category" validate:"required,oneof=FEED MEDICAL SUPPLY MAINTENANCE OTHER"`
@@ -71,6 +73,7 @@ type UpdateBillRequest struct {
 
 type CreateBillRequest struct {
 	VendorName  string `json:"vendor_name" validate:"required,min=2,max=200"`
+	VendorPhone string `json:"vendor_phone" validate:"omitempty,max=40"`
 	BillDate    string `json:"bill_date" validate:"required"`
 	InvoiceNo   string `json:"invoice_no" validate:"omitempty,max=80"`
 	Category    string `json:"category" validate:"required,oneof=FEED MEDICAL SUPPLY MAINTENANCE OTHER"`
@@ -90,25 +93,26 @@ type DecisionRequest struct {
 }
 
 type BillResponse struct {
-	ID          string            `json:"id"`
-	VendorName  string            `json:"vendor_name"`
-	BillDate    string            `json:"bill_date"`
-	InvoiceNo   *string           `json:"invoice_no,omitempty"`
-	Category    string            `json:"category"`
-	Description string            `json:"description"`
-	TotalINR    string            `json:"total_inr"`
-	PaidINR     string            `json:"paid_inr"`
-	Method      *string           `json:"method,omitempty"`
-	ReceiptRef  *string           `json:"receipt_ref,omitempty"`
-	Notes       *string           `json:"notes,omitempty"`
-	Status      string            `json:"status"`
-	SubmittedBy *actors.Response  `json:"submitted_by,omitempty"`
-	SubmittedAt *time.Time        `json:"submitted_at,omitempty"`
-	CreatedBy   *actors.Response  `json:"created_by,omitempty"`
-	CreatedAt   time.Time         `json:"created_at"`
-	Version     int               `json:"version"`
-	Decision    *DecisionResponse     `json:"decision,omitempty"`
-	Attachments []AttachmentResponse  `json:"attachments,omitempty"`
+	ID          string               `json:"id"`
+	VendorName  string               `json:"vendor_name"`
+	VendorPhone *string              `json:"vendor_phone,omitempty"`
+	BillDate    string               `json:"bill_date"`
+	InvoiceNo   *string              `json:"invoice_no,omitempty"`
+	Category    string               `json:"category"`
+	Description string               `json:"description"`
+	TotalINR    string               `json:"total_inr"`
+	PaidINR     string               `json:"paid_inr"`
+	Method      *string              `json:"method,omitempty"`
+	ReceiptRef  *string              `json:"receipt_ref,omitempty"`
+	Notes       *string              `json:"notes,omitempty"`
+	Status      string               `json:"status"`
+	SubmittedBy *actors.Response     `json:"submitted_by,omitempty"`
+	SubmittedAt *time.Time           `json:"submitted_at,omitempty"`
+	CreatedBy   *actors.Response     `json:"created_by,omitempty"`
+	CreatedAt   time.Time            `json:"created_at"`
+	Version     int                  `json:"version"`
+	Decision    *DecisionResponse    `json:"decision,omitempty"`
+	Attachments []AttachmentResponse `json:"attachments,omitempty"`
 }
 
 type AttachmentResponse struct {
@@ -151,6 +155,7 @@ func ToResponse(bill Bill) BillResponse {
 	return BillResponse{
 		ID:          bill.ID.String(),
 		VendorName:  bill.VendorName,
+		VendorPhone: bill.VendorPhone,
 		BillDate:    bill.BillDate.Format("2006-01-02"),
 		InvoiceNo:   bill.InvoiceNo,
 		Category:    bill.Category,

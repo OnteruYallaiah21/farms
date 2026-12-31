@@ -25,7 +25,7 @@ export function FinanceModuleView() {
 
       <CollapsibleSection title="Bill approvals" icon={Wallet} defaultOpen>
         <p className="mb-3 text-sm text-[#63666A]">
-          Supervisor operating bills with receipts are submitted under Inventory and purchases; approve or return them here.
+          Supervisor operating bills with receipts are submitted under Inventory and purchases. Approve, ask for more info, or reject them here.
         </p>
         <ApprovalsPanel />
       </CollapsibleSection>

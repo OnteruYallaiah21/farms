@@ -31,13 +31,7 @@ func (r *PostgresRepository) ListHistory(ctx context.Context, farmID, animalID u
 	if err != nil {
 		return nil, err
 	}
-	events := []HistoryEvent{{
-		Kind:       "REGISTERED",
-		Title:      "Animal registered",
-		Detail:     fmt.Sprintf("%s arrived on %s", animal.AnimalNo, animal.ArrivalDate.Format("2006-01-02")),
-		FarmDate:   &animal.ArrivalDate,
-		OccurredAt: animal.CreatedAt,
-	}}
+	events := []HistoryEvent{registrationHistoryEvent(ctx, r, farmID, animal)}
 
 	milkRows, err := database.Conn(ctx, r.pool).Query(ctx, `
 		SELECT farm_date, session, status, COALESCE(quantity_litres::text, ''), COALESCE(fat_percent::text, ''),
@@ -105,10 +99,60 @@ func (r *PostgresRepository) ListHistory(ctx context.Context, farmID, animalID u
 		return nil, err
 	}
 
+	offspringRows, err := database.Conn(ctx, r.pool).Query(ctx, `
+		SELECT id, animal_no, name, COALESCE(dob, arrival_date), created_by, created_at
+		FROM animals
+		WHERE farm_id = $1 AND dam_id = $2
+		ORDER BY created_at
+	`, farmID, animalID)
+	if err != nil {
+		return nil, fmt.Errorf("list offspring history: %w", err)
+	}
+	defer offspringRows.Close()
+	for offspringRows.Next() {
+		var calfID uuid.UUID
+		var animalNo string
+		var name *string
+		var actorID *uuid.UUID
+		var farmDate, occurred time.Time
+		if err := offspringRows.Scan(&calfID, &animalNo, &name, &farmDate, &actorID, &occurred); err != nil {
+			return nil, err
+		}
+		detail := animalNo
+		if name != nil && *name != "" {
+			detail += " · " + *name
+		}
+		bornOn := farmDate
+		events = append(events, HistoryEvent{
+			Kind:     "OFFSPRING",
+			Title:    "Calf registered",
+			Detail:   detail,
+			FarmDate: &bornOn,
+			ActorID:  actorID,
+			RelatedAnimal: &HistoryRelatedAnimal{
+				ID:       calfID,
+				AnimalNo: animalNo,
+				Name:     name,
+			},
+			OccurredAt: occurred,
+		})
+	}
+	if err := offspringRows.Err(); err != nil {
+		return nil, err
+	}
+
 	herdRows, err := database.Conn(ctx, r.pool).Query(ctx, `
-		SELECT kind, notes, farm_date, reported_at
+		SELECT kind, notes, farm_date, reported_by, reported_at
 		FROM herd_reports
-		WHERE farm_id = $1 AND animal_id = $2
+		WHERE farm_id = $1 AND (
+			animal_id = $2
+			OR (kind = 'BIRTH' AND animal_id IN (
+				SELECT id FROM animals WHERE farm_id = $1 AND dam_id = $2
+			))
+			OR (kind = 'BIRTH' AND calf_id IN (
+				SELECT id FROM animals WHERE farm_id = $1 AND dam_id = $2
+			))
+		)
 		ORDER BY reported_at
 	`, farmID, animalID)
 	if err != nil {
@@ -117,16 +161,19 @@ func (r *PostgresRepository) ListHistory(ctx context.Context, farmID, animalID u
 	defer herdRows.Close()
 	for herdRows.Next() {
 		var kind, notes string
+		var actorID uuid.UUID
 		var farmDate, occurred time.Time
-		if err := herdRows.Scan(&kind, &notes, &farmDate, &occurred); err != nil {
+		if err := herdRows.Scan(&kind, &notes, &farmDate, &actorID, &occurred); err != nil {
 			return nil, err
 		}
+		reporter := actorID
 		events = append(events, HistoryEvent{
 			Kind:       "HERD",
 			HerdKind:   kind,
 			Title:      herdReportHistoryTitle(kind),
 			Detail:     notes,
 			FarmDate:   &farmDate,
+			ActorID:    &reporter,
 			OccurredAt: occurred,
 		})
 	}
@@ -183,7 +230,7 @@ func (r *PostgresRepository) ListHistory(ctx context.Context, farmID, animalID u
 		}
 		events = append(events, HistoryEvent{
 			Kind:       "STATUS",
-			Title:      action,
+			Title:      auditHistoryTitle(action),
 			Detail:     detail,
 			OccurredAt: occurred,
 		})
@@ -196,6 +243,51 @@ func (r *PostgresRepository) ListHistory(ctx context.Context, farmID, animalID u
 		return events[i].OccurredAt.After(events[j].OccurredAt)
 	})
 	return events, nil
+}
+
+func registrationHistoryEvent(ctx context.Context, r *PostgresRepository, farmID uuid.UUID, animal Animal) HistoryEvent {
+	event := HistoryEvent{
+		Kind:       "REGISTERED",
+		Title:      "Animal registered",
+		Detail:     fmt.Sprintf("%s arrived on %s", animal.AnimalNo, animal.ArrivalDate.Format("2006-01-02")),
+		FarmDate:   &animal.ArrivalDate,
+		ActorID:    animal.CreatedBy,
+		OccurredAt: animal.CreatedAt,
+	}
+	if animal.Origin != "BORN_HERE" {
+		return event
+	}
+	event.Title = "Born on farm"
+	event.Detail = fmt.Sprintf("%s born on %s", animal.AnimalNo, animal.ArrivalDate.Format("2006-01-02"))
+	if animal.DamID == nil {
+		return event
+	}
+	dam, err := r.GetAnimal(ctx, farmID, *animal.DamID)
+	if err != nil {
+		return event
+	}
+	event.RelatedAnimal = &HistoryRelatedAnimal{
+		ID:       dam.ID,
+		AnimalNo: dam.AnimalNo,
+		Name:     dam.Name,
+	}
+	detail := fmt.Sprintf("Born to %s", dam.AnimalNo)
+	if dam.Name != nil && *dam.Name != "" {
+		detail += " · " + *dam.Name
+	}
+	event.Detail = detail
+	return event
+}
+
+func auditHistoryTitle(action string) string {
+	switch action {
+	case "update_animal":
+		return "Animal details updated"
+	case "update_animal_status":
+		return "Status updated"
+	default:
+		return action
+	}
 }
 
 func herdReportHistoryTitle(kind string) string {

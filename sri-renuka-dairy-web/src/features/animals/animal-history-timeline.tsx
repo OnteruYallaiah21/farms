@@ -15,6 +15,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { AnimalProfileLink } from "@/components/animal-profile-link";
+import { actorLabel } from "@/components/record-meta";
 import type { AnimalHistoryEvent } from "@/lib/api/types";
 import {
   countHistoryMetrics,
@@ -40,11 +42,15 @@ const kindIcons: Record<string, LucideIcon> = {
   MILK: Milk,
   FEED: Wheat,
   HERD: Shield,
+  OFFSPRING: Baby,
   CORRECTION: History,
   STATUS: CalendarDays,
 };
 
 function eventIcon(event: AnimalHistoryEvent): LucideIcon {
+  if (event.kind === "OFFSPRING") {
+    return Baby;
+  }
   if (event.kind === "HERD") {
     if (event.title.toLowerCase().includes("birth")) {
       return Baby;
@@ -189,7 +195,23 @@ function EventRow({ event, index }: { event: AnimalHistoryEvent; index: number }
           </span>
           <span className="font-medium text-[#00313C]">{event.title}</span>
         </span>
-        {event.detail ? <span className="mt-1 block text-sm text-[#63666A]">{event.detail}</span> : null}
+        {event.related_animal ? (
+          <span className="mt-1 block text-sm text-[#63666A]">
+            {event.kind === "OFFSPRING" ? "Calf " : "Born to "}
+            <AnimalProfileLink
+              animalId={event.related_animal.id}
+              animalNo={event.related_animal.animal_no}
+              name={event.related_animal.name}
+            />
+          </span>
+        ) : event.detail ? (
+          <span className="mt-1 block text-sm text-[#63666A]">{event.detail}</span>
+        ) : null}
+        {event.actor ? (
+          <span className="mt-1 block text-sm text-[#63666A]">
+            {event.kind === "HERD" ? "Reported by" : "Registered by"}: {actorLabel(event.actor)}
+          </span>
+        ) : null}
         <span className="mt-1 block text-xs text-[#63666A]">
           {event.farm_date && event.farm_date !== event.occurred_at.slice(0, 10) ? `${event.farm_date} · ` : ""}
           {farmDateTime(event.occurred_at)}

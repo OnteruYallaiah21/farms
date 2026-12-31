@@ -21,9 +21,9 @@ func (s stubRepo) AssignRole(context.Context, uuid.UUID, uuid.UUID) error      {
 func (s stubRepo) ReplaceRole(context.Context, uuid.UUID, uuid.UUID) error     { return nil }
 func (s stubRepo) AddMembership(context.Context, uuid.UUID, uuid.UUID) error   { return nil }
 func (s stubRepo) GetByID(context.Context, uuid.UUID, uuid.UUID) (User, error) { return s.user, nil }
-func (s stubRepo) GetByUsername(context.Context, string) (User, error) { return s.user, nil }
-func (s stubRepo) GetByLogin(context.Context, string) (User, error)    { return s.user, nil }
-func (s stubRepo) GetByIDGlobal(context.Context, uuid.UUID) (User, error)  { return s.user, nil }
+func (s stubRepo) GetByUsername(context.Context, string) (User, error)         { return s.user, nil }
+func (s stubRepo) GetByLogin(context.Context, string) (User, error)            { return s.user, nil }
+func (s stubRepo) GetByIDGlobal(context.Context, uuid.UUID) (User, error)      { return s.user, nil }
 func (s stubRepo) List(context.Context, uuid.UUID, pagination.Params) ([]User, int, error) {
 	return nil, 0, nil
 }

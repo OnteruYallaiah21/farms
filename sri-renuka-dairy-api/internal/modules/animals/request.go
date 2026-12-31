@@ -17,6 +17,7 @@ type RegisterPaymentRequest struct {
 type RegisterPurchaseRequest struct {
 	PurchaseDate  string                  `json:"purchase_date" validate:"required"`
 	SellerName    string                  `json:"seller_name" validate:"required,min=2,max=200"`
+	SellerPhone   string                  `json:"seller_phone" validate:"omitempty,max=40"`
 	SellerVillage string                  `json:"seller_village" validate:"omitempty,max=200"`
 	PriceINR      string                  `json:"price_inr" validate:"required"`
 	InvoiceNo     string                  `json:"invoice_no" validate:"omitempty,max=80"`
@@ -65,4 +66,33 @@ type UpdateAnimalStatusRequest struct {
 	Status          string `json:"status" validate:"required,oneof=ACTIVE REPORTED DEAD"`
 	Reason          string `json:"reason" validate:"required,min=3,max=500"`
 	ExpectedVersion int    `json:"expected_version" validate:"required,min=1"`
+}
+
+type UpdateAnimalRequest struct {
+	EarTag          string `json:"ear_tag" validate:"omitempty,max=80"`
+	Name            string `json:"name" validate:"omitempty,max=120"`
+	Species         string `json:"species" validate:"required,oneof=BUFFALO CATTLE"`
+	Sex             string `json:"sex" validate:"required,oneof=FEMALE MALE"`
+	Breed           string `json:"breed" validate:"omitempty,max=80"`
+	LifeStage       string `json:"life_stage" validate:"required,oneof=CALF GROWING ADULT"`
+	DOB             string `json:"dob" validate:"omitempty"`
+	AgeYears        *int   `json:"age_years" validate:"omitempty,min=0,max=40"`
+	AgeMonths       *int   `json:"age_months" validate:"omitempty,min=0,max=11"`
+	ArrivalDate     string `json:"arrival_date" validate:"required"`
+	ShedID          string `json:"shed_id" validate:"required,uuid"`
+	Colour          string `json:"colour" validate:"omitempty,max=80"`
+	Marks           string `json:"marks" validate:"omitempty,max=200"`
+	InitialWeightKg string `json:"initial_weight_kg" validate:"omitempty"`
+	MilkEligibility string `json:"milk_eligibility" validate:"omitempty,oneof=PENDING ELIGIBLE HELD"`
+	DamID           string `json:"dam_id" validate:"omitempty,uuid"`
+	Reason          string `json:"reason" validate:"required,min=3,max=500"`
+	ExpectedVersion int    `json:"expected_version" validate:"omitempty,min=1"`
+	Version         int    `json:"version" validate:"omitempty,min=1"`
+}
+
+func (req UpdateAnimalRequest) expectedVersion() int {
+	if req.ExpectedVersion > 0 {
+		return req.ExpectedVersion
+	}
+	return req.Version
 }

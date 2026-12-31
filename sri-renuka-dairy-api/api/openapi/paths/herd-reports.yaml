@@ -37,7 +37,7 @@ collection:
       Authentication: Bearer JWT required.
       Permission: `herd_reports.create`.
       Roles: OPERATOR, WORKER.
-      Status: live. Incident marks an active animal as reported. Death marks the animal as dead. Reported and dead animals are not active, so milk and feed cannot be entered.
+      Status: live. Incident marks an active animal as reported. Death marks the animal as dead. Reported and dead animals are not active, so milk and feed cannot be entered. A birth is stored against the mother: if animal_id is a calf with a dam, the report is moved to that dam. Optional calf_id must belong to the mother.
     security:
       - bearerAuth: []
     parameters:
@@ -62,6 +62,10 @@ collection:
               animal_id:
                 type: string
                 format: uuid
+              calf_id:
+                type: string
+                format: uuid
+                description: Optional calf associated with a birth report. Must have dam_id equal to the mother.
               notes:
                 type: string
               temperature_c:

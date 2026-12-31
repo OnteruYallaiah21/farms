@@ -14,6 +14,8 @@ export const BACKEND_PROXY_ALLOWED: RegExp[] = [
   /^animals\/[0-9a-fA-F-]{36}$/,
   /^animals\/[0-9a-fA-F-]{36}\/history$/,
   /^animals\/[0-9a-fA-F-]{36}\/purchase$/,
+  /^animals\/[0-9a-fA-F-]{36}\/purchase\/attachments$/,
+  /^animals\/[0-9a-fA-F-]{36}\/purchase\/attachments\/[0-9a-fA-F-]{36}$/,
   /^animals\/[0-9a-fA-F-]{36}\/status$/,
   /^reports\/overview$/,
   /^reports\/analytics$/,
@@ -54,6 +56,7 @@ export function isBackendProxyBinaryPath(path: string): boolean {
   return (
     /^herd-reports\/[0-9a-fA-F-]{36}\/image$/.test(path) ||
     /^bills\/[0-9a-fA-F-]{36}\/attachments\/[0-9a-fA-F-]{36}$/.test(path) ||
-    /^admin\/data-archive$/.test(path)
+    /^admin\/data-archive$/.test(path) ||
+    /^animals\/[0-9a-fA-F-]{36}\/purchase\/attachments\/[0-9a-fA-F-]{36}$/.test(path)
   );
 }

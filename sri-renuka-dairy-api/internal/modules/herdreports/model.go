@@ -14,6 +14,9 @@ type Report struct {
 	AnimalID         uuid.UUID
 	AnimalNo         string
 	AnimalName       *string
+	CalfID           *uuid.UUID
+	CalfNo           *string
+	CalfName         *string
 	Kind             string
 	Notes            string
 	TemperatureC     *string
@@ -29,22 +32,25 @@ type Report struct {
 }
 
 type AnimalRef struct {
-	ID       uuid.UUID
-	AnimalNo string
-	Name     *string
-	Sex      string
-	Status   string
-	Version  int
+	ID        uuid.UUID
+	AnimalNo  string
+	Name      *string
+	Sex       string
+	Status    string
+	LifeStage string
+	DamID     *uuid.UUID
+	Version   int
 }
 
 type CreateInput struct {
-	Kind          string
-	AnimalID      string
-	Notes         string
-	TemperatureC  string
-	Image         []byte
-	ImageHash     string
-	ImageSize     int
+	Kind         string
+	AnimalID     string
+	CalfID       string
+	Notes        string
+	TemperatureC string
+	Image        []byte
+	ImageHash    string
+	ImageSize    int
 }
 
 type ReportResponse struct {
@@ -52,6 +58,9 @@ type ReportResponse struct {
 	AnimalID         string           `json:"animal_id"`
 	AnimalNo         string           `json:"animal_no"`
 	AnimalName       *string          `json:"animal_name,omitempty"`
+	CalfID           *string          `json:"calf_id,omitempty"`
+	CalfNo           *string          `json:"calf_no,omitempty"`
+	CalfName         *string          `json:"calf_name,omitempty"`
 	Kind             string           `json:"kind"`
 	Notes            string           `json:"notes"`
 	TemperatureC     *string          `json:"temperature_c,omitempty"`
@@ -65,11 +74,19 @@ type ReportResponse struct {
 }
 
 func ToResponse(item Report) ReportResponse {
+	var calfID *string
+	if item.CalfID != nil {
+		value := item.CalfID.String()
+		calfID = &value
+	}
 	return ReportResponse{
 		ID:               item.ID.String(),
 		AnimalID:         item.AnimalID.String(),
 		AnimalNo:         item.AnimalNo,
 		AnimalName:       item.AnimalName,
+		CalfID:           calfID,
+		CalfNo:           item.CalfNo,
+		CalfName:         item.CalfName,
 		Kind:             item.Kind,
 		Notes:            item.Notes,
 		TemperatureC:     item.TemperatureC,

@@ -16,6 +16,7 @@ type ListFilter struct {
 	Species         string
 	MilkEligibility string
 	ArrivalDate     string
+	LifeStage       string
 }
 
 type Repository interface {
@@ -26,6 +27,9 @@ type Repository interface {
 	CreatePurchase(ctx context.Context, purchase Purchase) error
 	GetAnimal(ctx context.Context, farmID, animalID uuid.UUID) (Animal, error)
 	GetPurchase(ctx context.Context, farmID, animalID uuid.UUID) (Purchase, error)
+	InsertPurchaseAttachment(ctx context.Context, attachment PurchaseAttachment) error
+	ListPurchaseAttachments(ctx context.Context, farmID, purchaseID uuid.UUID) ([]PurchaseAttachment, error)
+	GetPurchaseAttachment(ctx context.Context, farmID, purchaseID, fileID uuid.UUID) (PurchaseAttachment, error)
 	ListAnimals(ctx context.Context, farmID uuid.UUID, filter ListFilter, params pagination.Params) ([]Animal, int, error)
 	ListHistory(ctx context.Context, farmID, animalID uuid.UUID) ([]HistoryEvent, error)
 	AnimalExists(ctx context.Context, farmID, animalID uuid.UUID) (bool, error)

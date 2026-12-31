@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { ActionButton } from "@/components/action-button";
 import { BreedField } from "@/components/breed-field";
 import { PicklistOptions } from "@/components/picklist-options";
+import { WeightField } from "@/components/weight-field";
 import { barreFieldCaption } from "@/lib/breeds/breed-labels";
 import { formatBreedLabel } from "@/lib/breeds/buffalo-breeds";
 import { CollapsibleSection } from "@/components/collapsible-section";
@@ -246,9 +247,24 @@ function CorrectionForm({ animal, sheds }: { animal: Animal; sheds: Shed[] }) {
               </option>
             ))}
           </select>
-          <input className={inputClass} value={colour} onChange={(event) => setColour(event.target.value)} placeholder="Colour" />
-          <input className={inputClass} value={marks} onChange={(event) => setMarks(event.target.value)} placeholder="Marks" />
-          <input className={inputClass} value={weight} onChange={(event) => setWeight(event.target.value)} placeholder="Weight kg" />
+          <select className={inputClass} value={colour || "Black"} onChange={(event) => setColour(event.target.value)} aria-label="Colour">
+            <PicklistOptions list="animalColour" />
+            {colour && !["Black", "Grey", "Brown", "White", "Mixed"].includes(colour) ? (
+              <option value={colour}>{colour}</option>
+            ) : null}
+          </select>
+          <select className={inputClass} value={marks || "None"} onChange={(event) => setMarks(event.target.value)} aria-label="Marks">
+            <PicklistOptions list="animalMarks" />
+            {marks && !["None", "White forehead", "White legs", "White tail", "Horn marks", "Other"].includes(marks) ? (
+              <option value={marks}>{marks}</option>
+            ) : null}
+          </select>
+          <WeightField
+            list={animal.life_stage === "CALF" ? "calfWeightKg" : "adultWeightKg"}
+            value={weight}
+            onChange={setWeight}
+            ariaLabel="Weight kg"
+          />
           <select className={inputClass} value={eligibility} onChange={(event) => setEligibility(event.target.value)} aria-label="Milk eligibility">
             <PicklistOptions list="milkEligibility" />
           </select>

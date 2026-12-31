@@ -71,7 +71,7 @@ overview:
       Authentication: Bearer JWT required.
       Permission: `reports.read`.
       Roles: ADMIN, OPERATOR.
-      Status: implemented. Purchase totals are included only for Admin. Counts cover milking, sex, arrivals, and today's milk.
+      Status: implemented. Purchase totals are included only for Admin. Counts cover species, sex, milking, life stage (calves, growing, adults), arrivals, and today's milk.
     security:
       - bearerAuth: []
     responses:

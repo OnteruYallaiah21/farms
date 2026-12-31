@@ -28,10 +28,26 @@ export type PicklistId =
   | "customerKind"
   | "farmStatus"
   | "buffaloBreed"
-  | "healthRestrictionKind";
+  | "healthRestrictionKind"
+  | "animalColour"
+  | "animalMarks"
+  | "adultWeightKg"
+  | "calfWeightKg";
 
 function item(value: string, en: string, te: string): PicklistItem {
   return { value, en, te };
+}
+
+function kgItems(values: number[]): PicklistItem[] {
+  return values.map((kg) => item(String(kg), `${kg} kg`, `${kg} కిలోలు`));
+}
+
+function rangeKg(start: number, end: number, step: number): number[] {
+  const values: number[] = [];
+  for (let kg = start; kg <= end; kg += step) {
+    values.push(kg);
+  }
+  return values;
 }
 
 export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
@@ -167,6 +183,23 @@ export const picklists: Record<PicklistId, readonly PicklistItem[]> = {
     item("Jaffarabadi", "Jaffarabadi", "జాఫ్రాబాదీ బర్రె"),
     item("Mehsana", "Mehsana", "మెహసానా బర్రె"),
   ],
+  animalColour: [
+    item("Black", "Black", "నలుపు"),
+    item("Grey", "Grey", "బూడిద"),
+    item("Brown", "Brown", "గోధుమ"),
+    item("White", "White", "తెలుపు"),
+    item("Mixed", "Mixed", "మిశ్రమం"),
+  ],
+  animalMarks: [
+    item("None", "None", "ఏమీ లేవు"),
+    item("White forehead", "White forehead", "నుదుట తెలుపు"),
+    item("White legs", "White legs", "కాళ్లపై తెలుపు"),
+    item("White tail", "White tail", "తోకపై తెలుపు"),
+    item("Horn marks", "Horn marks", "కొమ్ము గుర్తులు"),
+    item("Other", "Other", "ఇతర"),
+  ],
+  adultWeightKg: kgItems(rangeKg(100, 700, 1)),
+  calfWeightKg: kgItems(rangeKg(20, 80, 5)),
 };
 
 const byValue = new Map<string, PicklistItem>();

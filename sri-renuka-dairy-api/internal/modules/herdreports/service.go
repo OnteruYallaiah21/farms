@@ -89,7 +89,7 @@ func (s *Service) Image(ctx context.Context, actor middleware.Principal, reportI
 }
 
 func (s *Service) Create(ctx context.Context, actor middleware.Principal, input CreateInput, requestID string) (Report, error) {
-	if actor.Role != constants.RoleOperator && actor.Role != constants.RoleWorker {
+	if actor.Role != constants.RoleAdmin && actor.Role != constants.RoleOperator && actor.Role != constants.RoleWorker {
 		return Report{}, apperrors.ErrPermissionDenied
 	}
 	kind := strings.ToUpper(strings.TrimSpace(input.Kind))
@@ -133,10 +133,18 @@ func (s *Service) Create(ctx context.Context, actor middleware.Principal, input 
 			Message: "This animal cannot take a new report",
 		}})
 	}
-	if kind == "BIRTH" && animal.Sex != "FEMALE" {
+	var calfID *uuid.UUID
+	if kind == "BIRTH" {
+		mother, calf, err := s.resolveBirthAnimals(ctx, actor.FarmID, animal, input.CalfID)
+		if err != nil {
+			return Report{}, err
+		}
+		animal = mother
+		calfID = calf
+	} else if strings.TrimSpace(input.CalfID) != "" {
 		return Report{}, apperrors.Validation("Request validation failed", []apperrors.FieldError{{
-			Field:   "animal_id",
-			Message: "Birth is reported against the mother",
+			Field:   "calf_id",
+			Message: "Calf applies only to birth reports",
 		}})
 	}
 	if kind == "DEATH" && animal.Status == "DEAD" {
@@ -170,6 +178,7 @@ func (s *Service) Create(ctx context.Context, actor middleware.Principal, input 
 		AnimalID:         animal.ID,
 		AnimalNo:         animal.AnimalNo,
 		AnimalName:       animal.Name,
+		CalfID:           calfID,
 		Kind:             kind,
 		Notes:            notes,
 		TemperatureC:     temperatureC,
@@ -208,11 +217,11 @@ func (s *Service) Create(ctx context.Context, actor middleware.Principal, input 
 			ResourceType: "herd_report",
 			ResourceID:   &item.ID,
 			UpdatedValues: map[string]any{
-				"animal_no":      item.AnimalNo,
-				"kind":           item.Kind,
-				"farm_date":      item.FarmDate.Format("2006-01-02"),
-				"status":         nextStatus,
-				"temperature_c":  item.TemperatureC,
+				"animal_no":     item.AnimalNo,
+				"kind":          item.Kind,
+				"farm_date":     item.FarmDate.Format("2006-01-02"),
+				"status":        nextStatus,
+				"temperature_c": item.TemperatureC,
 			},
 			RequestID: requestID,
 		})
@@ -222,6 +231,53 @@ func (s *Service) Create(ctx context.Context, actor middleware.Principal, input 
 		return Report{}, err
 	}
 	return s.Get(ctx, actor, item.ID)
+}
+
+func (s *Service) resolveBirthAnimals(ctx context.Context, farmID uuid.UUID, selected AnimalRef, calfIDRaw string) (AnimalRef, *uuid.UUID, error) {
+	mother := selected
+	var calfID *uuid.UUID
+	if selected.DamID != nil {
+		dam, err := s.repository.GetAnimal(ctx, farmID, *selected.DamID)
+		if err != nil {
+			return AnimalRef{}, nil, err
+		}
+		mother = dam
+		id := selected.ID
+		calfID = &id
+	}
+	if mother.Sex != "FEMALE" {
+		return AnimalRef{}, nil, apperrors.Validation("Request validation failed", []apperrors.FieldError{{
+			Field:   "animal_id",
+			Message: "Birth is reported against the mother",
+		}})
+	}
+	if mother.Status == "DRAFT" || mother.Status == "EXITED" {
+		return AnimalRef{}, nil, apperrors.Validation("Request validation failed", []apperrors.FieldError{{
+			Field:   "animal_id",
+			Message: "This animal cannot take a new report",
+		}})
+	}
+	if strings.TrimSpace(calfIDRaw) == "" {
+		return mother, calfID, nil
+	}
+	parsed, err := uuid.Parse(strings.TrimSpace(calfIDRaw))
+	if err != nil {
+		return AnimalRef{}, nil, apperrors.Validation("Request validation failed", []apperrors.FieldError{{
+			Field:   "calf_id",
+			Message: "calf_id is invalid",
+		}})
+	}
+	calf, err := s.repository.GetAnimal(ctx, farmID, parsed)
+	if err != nil {
+		return AnimalRef{}, nil, err
+	}
+	if calf.DamID == nil || *calf.DamID != mother.ID {
+		return AnimalRef{}, nil, apperrors.Validation("Request validation failed", []apperrors.FieldError{{
+			Field:   "calf_id",
+			Message: "Choose a calf associated with this mother",
+		}})
+	}
+	return mother, &parsed, nil
 }
 
 func (s *Service) attach(ctx context.Context, items []Report) error {

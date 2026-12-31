@@ -67,6 +67,7 @@ type Purchase struct {
 	FarmID        uuid.UUID
 	AnimalID      uuid.UUID
 	SellerName    string
+	SellerPhone   *string
 	SellerVillage *string
 	PurchaseDate  time.Time
 	PriceINR      string
@@ -74,6 +75,18 @@ type Purchase struct {
 	Costs         []PurchaseCost
 	Payments      []PurchasePayment
 	Version       int
+}
+
+type PurchaseAttachment struct {
+	ID           uuid.UUID
+	FarmID       uuid.UUID
+	PurchaseID   uuid.UUID
+	StorageKey   string
+	MediaType    string
+	OriginalName *string
+	SizeBytes    int64
+	UploadedBy   uuid.UUID
+	CreatedAt    time.Time
 }
 
 type ProposedAnimalDetails struct {
@@ -95,13 +108,22 @@ type ProposedAnimalDetails struct {
 	MilkEligibility string `json:"milk_eligibility"`
 }
 
+type HistoryRelatedAnimal struct {
+	ID       uuid.UUID
+	AnimalNo string
+	Name     *string
+}
+
 type HistoryEvent struct {
-	Kind       string
-	HerdKind   string
-	Title      string
-	Detail     string
-	FarmDate   *time.Time
-	OccurredAt time.Time
+	Kind          string
+	HerdKind      string
+	Title         string
+	Detail        string
+	FarmDate      *time.Time
+	OccurredAt    time.Time
+	ActorID       *uuid.UUID
+	Actor         *actors.Info
+	RelatedAnimal *HistoryRelatedAnimal
 }
 
 type HistorySummary struct {

@@ -118,6 +118,7 @@ export function AnimalDetailsPanel() {
                 ) : purchase.data?.data ? (
                   <div className="grid gap-2 text-sm text-[#63666A] sm:grid-cols-2">
                     <p>Seller: {purchase.data.data.seller_name}</p>
+                    <p>Seller phone: {purchase.data.data.seller_phone || "Not recorded"}</p>
                     <p>Village: {purchase.data.data.seller_village || "Not recorded"}</p>
                     <p>Purchase date: {purchase.data.data.purchase_date}</p>
                     <p>Price: ₹{purchase.data.data.price_inr}</p>

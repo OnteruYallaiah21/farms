@@ -136,6 +136,9 @@ RegisterPurchaseRequest:
       format: date
     seller_name:
       type: string
+    seller_phone:
+      type: string
+      description: Optional seller phone number. Stored as digits.
     seller_village:
       type: string
     price_inr:
@@ -148,20 +151,59 @@ RegisterPurchaseRequest:
         $ref: '#/PurchaseCost'
 UpdateAnimalRequest:
   type: object
-  required: [reason, version]
+  required: [reason, species, sex, life_stage, arrival_date, shed_id]
   properties:
-    name:
-      type: string
     ear_tag:
       type: string
+    name:
+      type: string
+    species:
+      type: string
+      enum: [BUFFALO, CATTLE]
+    sex:
+      type: string
+      enum: [FEMALE, MALE]
     breed:
       type: string
+    life_stage:
+      type: string
+      enum: [CALF, GROWING, ADULT]
+    dob:
+      type: string
+      format: date
+    age_years:
+      type: integer
+      minimum: 0
+      maximum: 40
+    age_months:
+      type: integer
+      minimum: 0
+      maximum: 11
+    arrival_date:
+      type: string
+      format: date
     shed_id:
       type: string
       format: uuid
+    colour:
+      type: string
+    marks:
+      type: string
+    initial_weight_kg:
+      type: string
+    milk_eligibility:
+      type: string
+      enum: [PENDING, ELIGIBLE, HELD]
+    dam_id:
+      type: string
+      format: uuid
+      description: Mother animal id. Used to associate a calf with a buffalo.
     reason:
       type: string
       minLength: 3
+    expected_version:
+      type: integer
+      minimum: 1
     version:
       type: integer
       minimum: 1
@@ -187,6 +229,8 @@ AnimalPurchase:
       type: string
       format: uuid
     seller_name:
+      type: string
+    seller_phone:
       type: string
     purchase_date:
       type: string

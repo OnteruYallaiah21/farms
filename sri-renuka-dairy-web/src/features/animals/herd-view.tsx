@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { History, PawPrint, Search } from "lucide-react";
+import { History, PawPrint, Pencil, Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -39,7 +39,7 @@ export function HerdView() {
 
   const listPath = useMemo(() => {
     const params = new URLSearchParams({ page: "1", page_size: "100" });
-    for (const key of ["species", "sex", "status", "milk_eligibility", "arrival_date"]) {
+    for (const key of ["species", "sex", "status", "milk_eligibility", "arrival_date", "life_stage"]) {
       const value = searchParams.get(key);
       if (value) {
         params.set(key, value);
@@ -82,6 +82,7 @@ export function HerdView() {
     searchParams.get("status"),
     searchParams.get("milk_eligibility"),
     searchParams.get("arrival_date"),
+    searchParams.get("life_stage"),
     herd === "non_milking" ? "Non-milking" : null,
   ].filter(Boolean);
 
@@ -123,21 +124,17 @@ export function HerdView() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {rows.map((animal) => (
-            <Link
-              key={animal.id}
-              href={`/animals/${animal.id}`}
-              className="surface-card flex items-start gap-3 rounded-[1.6rem] p-5"
-            >
+            <div key={animal.id} className="surface-card flex items-start gap-3 rounded-[1.6rem] p-5">
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#F4F7F8] text-[#00B2A9]">
                 <PawPrint size={18} aria-hidden="true" />
               </span>
-              <span className="min-w-0">
-                <span className="block font-medium">
+              <span className="min-w-0 flex-1">
+                <Link href={`/animals/${animal.id}`} className="block font-medium">
                   <span style={{ color: profileFieldVisual("Animal number", animal.animal_no).valueColor }}>
                     {animal.animal_no}
                   </span>
                   {animal.name ? <span className="text-[#00313C]"> · {animal.name}</span> : null}
-                </span>
+                </Link>
                 <span className="mt-2 flex flex-wrap gap-1.5 text-xs">
                   <HerdMetaPill label="Arrived" value={animal.arrival_date} />
                   <HerdMetaPill label="Status" value={displayLabel(animal.status)} />
@@ -148,12 +145,23 @@ export function HerdView() {
                 <span className="mt-1 block text-sm text-[#63666A]">
                   {displayLabel(animal.milk_eligibility)} · {animal.shed_name}
                 </span>
-                <span className="mt-2 inline-flex items-center gap-1 text-sm text-[#00B2A9]">
-                  <History size={14} aria-hidden="true" />
-                  Animal 360
+                <span className="mt-2 flex flex-wrap gap-3">
+                  <Link href={`/animals/${animal.id}`} className="inline-flex items-center gap-1 text-sm text-[#00B2A9]">
+                    <History size={14} aria-hidden="true" />
+                    Animal 360
+                  </Link>
+                  {isAdmin(me.data?.data.role) ? (
+                    <Link
+                      href={`/animals/${animal.id}?edit=1`}
+                      className="inline-flex items-center gap-1 text-sm text-[#00786C]"
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                      Edit
+                    </Link>
+                  ) : null}
                 </span>
               </span>
-            </Link>
+            </div>
           ))}
         </div>
       )}

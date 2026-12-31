@@ -87,6 +87,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	input := CreateInput{
 		Kind:         r.FormValue("kind"),
 		AnimalID:     r.FormValue("animal_id"),
+		CalfID:       r.FormValue("calf_id"),
 		Notes:        r.FormValue("notes"),
 		TemperatureC: r.FormValue("temperature_c"),
 		Image:        image,
@@ -96,6 +97,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	payload := map[string]any{
 		"kind":          strings.ToUpper(strings.TrimSpace(input.Kind)),
 		"animal_id":     strings.TrimSpace(input.AnimalID),
+		"calf_id":       strings.TrimSpace(input.CalfID),
 		"notes":         strings.TrimSpace(input.Notes),
 		"temperature_c": strings.TrimSpace(input.TemperatureC),
 		"image_hash":    input.ImageHash,

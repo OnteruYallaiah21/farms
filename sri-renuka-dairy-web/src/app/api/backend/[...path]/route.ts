@@ -76,10 +76,14 @@ async function proxy(
         { status: error.status },
       );
     }
+    const message =
+      error instanceof Error && error.message.trim()
+        ? error.message
+        : "The request could not be completed";
     return NextResponse.json(
       {
         success: false,
-        error: { code: "REQUEST_FAILED", message: "The request could not be completed" },
+        error: { code: "REQUEST_FAILED", message },
         request_id: "",
       },
       { status: 502 },

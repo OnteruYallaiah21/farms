@@ -41,6 +41,9 @@ func (s *Service) Overview(ctx context.Context, actor middleware.Principal) (Ove
 			COUNT(*) FILTER (WHERE species = 'CATTLE')::int,
 			COUNT(*) FILTER (WHERE status = 'ACTIVE' AND sex = 'FEMALE' AND milk_eligibility = 'ELIGIBLE')::int,
 			COUNT(*) FILTER (WHERE status = 'ACTIVE' AND NOT (sex = 'FEMALE' AND milk_eligibility = 'ELIGIBLE'))::int,
+			COUNT(*) FILTER (WHERE life_stage = 'CALF')::int,
+			COUNT(*) FILTER (WHERE life_stage = 'GROWING')::int,
+			COUNT(*) FILTER (WHERE life_stage = 'ADULT')::int,
 			COUNT(*) FILTER (WHERE arrival_date = $2)::int
 		FROM animals
 		WHERE farm_id = $1
@@ -54,6 +57,9 @@ func (s *Service) Overview(ctx context.Context, actor middleware.Principal) (Ove
 		&overview.CattleAnimals,
 		&overview.MilkingAnimals,
 		&overview.NonMilkingAnimals,
+		&overview.CalfAnimals,
+		&overview.GrowingAnimals,
+		&overview.AdultAnimals,
 		&overview.ArrivedToday,
 	); err != nil {
 		return Overview{}, fmt.Errorf("animal totals: %w", err)

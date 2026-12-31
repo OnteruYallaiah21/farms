@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"sort"
 	"os/exec"
+	"sort"
 	"strconv"
 	"sync"
 	"time"
@@ -42,16 +42,16 @@ type ArchiveResult struct {
 }
 
 type manifest struct {
-	Format         string            `json:"format"`
-	Version        int               `json:"version"`
-	CreatedAt      string            `json:"created_at"`
-	GitCommit      string            `json:"git_commit"`
-	Database       map[string]string `json:"database"`
-	TableRowCounts map[string]int64  `json:"table_row_counts"`
-	UploadsIncluded bool             `json:"uploads_included"`
-	UploadsPath    *string           `json:"uploads_path"`
-	Restore        string            `json:"restore"`
-	Source         string            `json:"source"`
+	Format          string            `json:"format"`
+	Version         int               `json:"version"`
+	CreatedAt       string            `json:"created_at"`
+	GitCommit       string            `json:"git_commit"`
+	Database        map[string]string `json:"database"`
+	TableRowCounts  map[string]int64  `json:"table_row_counts"`
+	UploadsIncluded bool              `json:"uploads_included"`
+	UploadsPath     *string           `json:"uploads_path"`
+	Restore         string            `json:"restore"`
+	Source          string            `json:"source"`
 }
 
 func (s *Service) BuildArchive(ctx context.Context, actor middleware.Principal, requestID string) (*ArchiveResult, error) {

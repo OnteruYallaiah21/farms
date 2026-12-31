@@ -7,9 +7,9 @@ import {
   Cake,
   Calendar,
   CalendarCheck,
-  Clock,
   CreditCard,
   FileText,
+  ImagePlus,
   IdCard,
   IndianRupee,
   Layers,
@@ -17,6 +17,7 @@ import {
   Milk,
   Palette,
   PawPrint,
+  Phone,
   Save,
   Scale,
   ScanSearch,
@@ -32,21 +33,52 @@ import { useMemo, useRef, useState } from "react";
 
 import {
   ageAtDate,
-  dobFromAge,
   parseNonNegativeInt,
 } from "@/lib/animals/age-dob";
 
 import { ActionButton } from "@/components/action-button";
 import { BreedField } from "@/components/breed-field";
+import { InteractiveDateOfBirthField } from "@/components/interactive-date-of-birth-field";
+import { WeightField } from "@/components/weight-field";
 import { ColoredIconBadge } from "@/components/colored-icon-badge";
 import { PicklistOptions } from "@/components/picklist-options";
 import { ErrorPanel, LoadingPanel } from "@/components/status-panel";
 import { backendPath, clientRequest, nextIdempotencyKey, withIdempotencyKey } from "@/lib/api/client";
+import { purchaseBillAccept } from "@/lib/api/purchase-attachments";
 import { ApiError } from "@/lib/api/errors";
 import type { Animal, Shed } from "@/lib/api/types";
 import { moduleIconColors } from "@/lib/navigation/nav-icon-colors";
 
 const inputClass = "form-control";
+const defaultColour = "Black";
+const defaultMarks = "None";
+const defaultBreed = "Murrah";
+const defaultAdultWeightKg = "450";
+const defaultCalfWeightKg = "35";
+
+function isPositiveWeight(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return true;
+  }
+  return /^(?:[1-9][0-9]*|0)(?:\.[0-9]{1,3})?$/.test(trimmed) && Number(trimmed) > 0;
+}
+
+function parseInrInput(raw: string): number {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return 0;
+  }
+  const value = Number(trimmed);
+  return Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
+function inrAmountString(total: number): string {
+  if (total <= 0) {
+    return "";
+  }
+  return Number.isInteger(total) ? String(total) : total.toFixed(2);
+}
 
 function todayLocal(): string {
   const now = new Date();
@@ -57,23 +89,6 @@ function todayLocal(): string {
 
 function isRegistrationShed(shed: Shed): boolean {
   return !/calf\s*pen/i.test(shed.name);
-}
-
-function formatAgeLabel(dobYmd: string, asOfYmd: string): string {
-  if (!dobYmd || !asOfYmd) {
-    return "";
-  }
-  const { years, months } = ageAtDate(dobYmd, asOfYmd);
-  const y = parseNonNegativeInt(years);
-  const m = parseNonNegativeInt(months);
-  const totalMonths = y * 12 + m;
-  if (totalMonths === 0) {
-    return "Less than 1 month";
-  }
-  const parts: string[] = [];
-  if (y > 0) parts.push(`${y} ${y === 1 ? "year" : "years"}`);
-  if (m > 0) parts.push(`${m} ${m === 1 ? "month" : "months"}`);
-  return `${parts.join(" ")} (${totalMonths} ${totalMonths === 1 ? "month" : "months"})`;
 }
 
 type FieldTone = {
@@ -148,37 +163,43 @@ export function AnimalRegistrationPanel() {
     queryKey: ["sheds"],
     queryFn: () => clientRequest<Shed[]>(backendPath("sheds")),
   });
+  const herd = useQuery({
+    queryKey: ["animals"],
+    queryFn: () => clientRequest<Animal[]>(backendPath("animals?page=1&page_size=100")),
+  });
 
   const [earTag, setEarTag] = useState("");
   const [name, setName] = useState("");
   const [species, setSpecies] = useState("BUFFALO");
   const [sex, setSex] = useState("FEMALE");
-  const [breed, setBreed] = useState("");
-  const [dob, setDob] = useState("");
+  const [breed, setBreed] = useState(defaultBreed);
+  const [dob, setDob] = useState(todayLocal);
   const [origin, setOrigin] = useState("PURCHASED");
+  const [damId, setDamId] = useState("");
   const [arrivalDate, setArrivalDate] = useState(todayLocal);
-  const [colour, setColour] = useState("");
-  const [marks, setMarks] = useState("");
-  const [weight, setWeight] = useState("");
-  const [eligibility, setEligibility] = useState("PENDING");
+  const [colour, setColour] = useState(defaultColour);
+  const [marks, setMarks] = useState(defaultMarks);
+  const [weight, setWeight] = useState(defaultAdultWeightKg);
+  const [eligibility, setEligibility] = useState("ELIGIBLE");
   const [purchaseDate, setPurchaseDate] = useState(todayLocal);
   const [sellerName, setSellerName] = useState("");
+  const [sellerPhone, setSellerPhone] = useState("");
   const [sellerVillage, setSellerVillage] = useState("");
   const [price, setPrice] = useState("");
   const [invoiceNo, setInvoiceNo] = useState("");
   const [transportCost, setTransportCost] = useState("");
-  const [paidAmount, setPaidAmount] = useState("");
   const [paidMethod, setPaidMethod] = useState("CASH");
+  const [purchaseBillFile, setPurchaseBillFile] = useState<File | null>(null);
+  const isUpiPayment = paidMethod === "UPI";
   const [includeCalf, setIncludeCalf] = useState(true);
   const [calfName, setCalfName] = useState("");
   const [calfEarTag, setCalfEarTag] = useState("");
   const [calfSex, setCalfSex] = useState("FEMALE");
   const [calfOrigin, setCalfOrigin] = useState("BORN_HERE");
-  const [calfDob, setCalfDob] = useState("");
-  const [calfAgeMonths, setCalfAgeMonths] = useState("");
-  const [calfColour, setCalfColour] = useState("");
-  const [calfMarks, setCalfMarks] = useState("");
-  const [calfWeight, setCalfWeight] = useState("");
+  const [calfDob, setCalfDob] = useState(todayLocal);
+  const [calfColour, setCalfColour] = useState(defaultColour);
+  const [calfMarks, setCalfMarks] = useState(defaultMarks);
+  const [calfWeight, setCalfWeight] = useState(defaultCalfWeightKg);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const animalRequestKey = useRef<string | null>(null);
@@ -198,8 +219,28 @@ export function AnimalRegistrationPanel() {
     return main?.id ?? shedList[0]?.id ?? "";
   }, [shedList]);
 
+  const totalInrPaid = useMemo(
+    () => parseInrInput(price) + parseInrInput(transportCost),
+    [price, transportCost],
+  );
+  const totalInrPaidLabel = totalInrPaid > 0 ? inrAmountString(totalInrPaid) : "";
+
   function onArrivalDateChange(nextArrival: string) {
     setArrivalDate(nextArrival);
+    setDob(nextArrival);
+    setCalfDob(nextArrival);
+    setPurchaseDate(nextArrival);
+  }
+
+  function onSpeciesChange(nextSpecies: string) {
+    setSpecies(nextSpecies);
+    setBreed(nextSpecies === "BUFFALO" ? defaultBreed : "");
+    setWeight(nextSpecies === "CATTLE" ? "400" : defaultAdultWeightKg);
+  }
+
+  function onColourChange(nextColour: string) {
+    setColour(nextColour);
+    setCalfColour(nextColour);
   }
 
   const createAnimal = useMutation({
@@ -209,7 +250,13 @@ export function AnimalRegistrationPanel() {
         ? parseNonNegativeInt(derivedAge.years) * 12 + parseNonNegativeInt(derivedAge.months)
         : 24;
       const derivedLifeStage =
-        totalMonths < 12 ? "CALF" : totalMonths < 24 ? "GROWING" : "ADULT";
+        eligibility === "ELIGIBLE"
+          ? "ADULT"
+          : totalMonths < 12
+            ? "CALF"
+            : totalMonths < 24
+              ? "GROWING"
+              : "ADULT";
       const payload: Record<string, unknown> = {
         ear_tag: earTag,
         name,
@@ -220,6 +267,7 @@ export function AnimalRegistrationPanel() {
         dob: dob || undefined,
         origin,
         arrival_date: arrivalDate,
+        dam_id: origin === "BORN_HERE" && damId ? damId : undefined,
         shed_id: defaultShedId,
         colour,
         marks,
@@ -227,21 +275,25 @@ export function AnimalRegistrationPanel() {
         milk_eligibility: eligibility,
       };
       if (origin === "PURCHASED") {
+        const upiRef = isUpiPayment ? invoiceNo.trim() : "";
         payload.purchase = {
           purchase_date: purchaseDate,
           seller_name: sellerName,
+          seller_phone: sellerPhone,
           seller_village: sellerVillage,
           price_inr: price,
-          invoice_no: invoiceNo,
+          invoice_no: upiRef || undefined,
           extra_costs: transportCost ? [{ type: "TRANSPORT", amount_inr: transportCost }] : [],
-          payment: paidAmount
-            ? {
-                amount_inr: paidAmount,
-                method: paidMethod,
-                paid_at: purchaseDate,
-                payee: sellerName,
-              }
-            : undefined,
+          payment:
+            totalInrPaid > 0
+              ? {
+                  amount_inr: inrAmountString(totalInrPaid),
+                  method: paidMethod,
+                  paid_at: purchaseDate,
+                  payee: sellerName,
+                  reference: upiRef || undefined,
+                }
+              : undefined,
         };
       }
       if (!animalRequestKey.current) {
@@ -254,6 +306,23 @@ export function AnimalRegistrationPanel() {
           body: JSON.stringify(payload),
         }),
       );
+
+      let billUploadError: string | null = null;
+      if (origin === "PURCHASED" && purchaseBillFile) {
+        try {
+          const body = new FormData();
+          body.append("file", purchaseBillFile);
+          await clientRequest(backendPath(`animals/${motherResult.data.id}/purchase/attachments`), {
+            method: "POST",
+            body,
+          });
+        } catch (err) {
+          billUploadError =
+            err instanceof ApiError
+              ? err.message
+              : "Purchase bill could not be uploaded. Run make docker-migrate and rebuild the API, then upload from Animal 360.";
+        }
+      }
 
       let calfResult: Animal | null = null;
       let calfError: string | null = null;
@@ -269,7 +338,6 @@ export function AnimalRegistrationPanel() {
           dob: calfDob || undefined,
           origin: calfOrigin,
           arrival_date: arrivalDate,
-          age_as_of: !calfDob && calfAgeMonths ? arrivalDate : undefined,
           dam_id: motherResult.data.id,
           shed_id: calfPenShedId || defaultShedId,
           colour: calfColour,
@@ -277,10 +345,6 @@ export function AnimalRegistrationPanel() {
           initial_weight_kg: calfWeight,
           milk_eligibility: "PENDING",
         };
-        if (!calfDob && calfAgeMonths) {
-          calfPayload.age_years = 0;
-          calfPayload.age_months = Number(calfAgeMonths);
-        }
         if (!calfRequestKey.current) {
           calfRequestKey.current = nextIdempotencyKey();
         }
@@ -299,41 +363,47 @@ export function AnimalRegistrationPanel() {
         }
       }
 
-      return { mother: motherResult.data, calf: calfResult, calfError };
+      return { mother: motherResult.data, calf: calfResult, calfError, billUploadError };
     },
-    onSuccess: async ({ mother, calf, calfError }) => {
+    onSuccess: async ({ mother, calf, calfError, billUploadError }) => {
       animalRequestKey.current = null;
-      if (calfError) {
-        setSavedMessage(`Saved ${mother.animal_no}.`);
-        setFormError(`Mother saved as ${mother.animal_no}, but calf could not be saved: ${calfError}`);
+      const issues = [calfError, billUploadError].filter(Boolean) as string[];
+      if (issues.length > 0) {
+        setSavedMessage(`Saved ${mother.animal_no}${calf ? ` and calf ${calf.animal_no}` : ""}.`);
+        setFormError(issues.join(" "));
       } else {
         setSavedMessage(calf ? `Saved ${mother.animal_no} and calf ${calf.animal_no}.` : `Saved ${mother.animal_no}.`);
         setFormError(null);
       }
       setEarTag("");
       setName("");
-      setBreed("");
+      setBreed(defaultBreed);
+      setColour(defaultColour);
+      setMarks(defaultMarks);
+      setWeight(defaultAdultWeightKg);
+      setDob(arrivalDate);
+      setCalfDob(arrivalDate);
       setSellerName("");
       setSellerVillage("");
       setPrice("");
       setInvoiceNo("");
       setTransportCost("");
-      setPaidAmount("");
-      setDob("");
+      setPurchaseBillFile(null);
+      setPaidMethod("CASH");
       if (!calfError) {
         setCalfName("");
         setCalfEarTag("");
         setCalfSex("FEMALE");
         setCalfOrigin("BORN_HERE");
-        setCalfDob("");
-        setCalfAgeMonths("");
-        setCalfColour("");
-        setCalfMarks("");
-        setCalfWeight("");
+        setCalfDob(arrivalDate);
+        setCalfColour(defaultColour);
+        setCalfMarks(defaultMarks);
+        setCalfWeight(defaultCalfWeightKg);
         setIncludeCalf(true);
       }
       await queryClient.invalidateQueries({ queryKey: ["animals"] });
       await queryClient.invalidateQueries({ queryKey: ["reports"] });
+      await queryClient.invalidateQueries({ queryKey: ["animal-history"] });
     },
     onError: (error) => {
       setSavedMessage(null);
@@ -371,11 +441,19 @@ export function AnimalRegistrationPanel() {
             return;
           }
           if (!dob) {
-            setFormError("Enter date of birth.");
+            setFormError("Choose date of birth.");
             return;
           }
-          if (eligibility === "ELIGIBLE" && includeCalf && !calfDob && !calfAgeMonths) {
-            setFormError("Enter calf date of birth or age in months, or uncheck calf registration.");
+          if (origin === "BORN_HERE" && !damId) {
+            setFormError("Select the mother buffalo for an animal born here.");
+            return;
+          }
+          if (eligibility === "ELIGIBLE" && includeCalf && !calfDob) {
+            setFormError("Choose calf date of birth, or uncheck calf registration.");
+            return;
+          }
+          if (!isPositiveWeight(weight) || (eligibility === "ELIGIBLE" && includeCalf && !isPositiveWeight(calfWeight))) {
+            setFormError("Enter a weight in kg, for example 450 or 462.5.");
             return;
           }
           createAnimal.mutate();
@@ -385,8 +463,8 @@ export function AnimalRegistrationPanel() {
           <div className="flex items-start gap-3">
             <ColoredIconBadge icon={IdCard} colors={moduleIconColors.animals} size={20} className="h-11 w-11" />
             <div>
-              <h3 className="font-serif text-lg text-[#00313C]">Animal information</h3>
-              <p className="text-sm text-[#63666A]">Identity, arrival, and milk status · జంతువు వివరాలు</p>
+              <h3 className="font-serif text-lg text-[#00313C]">Buffalo information</h3>
+              <p className="text-sm text-[#63666A]">Start with ear tag and name, then the rest · బర్రె వివరాలు</p>
             </div>
           </div>
 
@@ -394,27 +472,29 @@ export function AnimalRegistrationPanel() {
             Next number follows species (for example {nextNoHint}).
           </p>
 
-          <FieldLabel label="Milk eligibility · పాల స్థితి" icon={Milk} tone={fieldTones.teal}>
-            <select
-              className={inputClass}
-              value={eligibility}
-              onChange={(event) => setEligibility(event.target.value)}
-              aria-label="Milk eligibility"
-            >
-              <option value="PENDING">Non-milking (పాలు ఇవ్వని)</option>
-              <option value="ELIGIBLE">Milking (పాలు ఇచ్చే)</option>
-            </select>
-          </FieldLabel>
-
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <FieldLabel label="Ear tag" icon={Tag} tone={fieldTones.indigo}>
-              <input className={inputClass} value={earTag} onChange={(event) => setEarTag(event.target.value)} />
+              <input
+                className={inputClass}
+                value={earTag}
+                onChange={(event) => setEarTag(event.target.value)}
+                placeholder="Farm ear tag"
+                autoFocus
+              />
             </FieldLabel>
             <FieldLabel label="Name" icon={UserRound} tone={fieldTones.sky}>
-              <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} />
+              <input
+                className={inputClass}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Buffalo name"
+              />
             </FieldLabel>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
             <FieldLabel label="Species · జాతి" icon={PawPrint} tone={fieldTones.emerald}>
-              <select className={inputClass} value={species} onChange={(event) => setSpecies(event.target.value)} aria-label="Species">
+              <select className={inputClass} value={species} onChange={(event) => onSpeciesChange(event.target.value)} aria-label="Species">
                 <PicklistOptions list="species" />
               </select>
             </FieldLabel>
@@ -436,26 +516,42 @@ export function AnimalRegistrationPanel() {
                 />
               }
             />
-            <FieldLabel label="Date of birth" icon={Cake} tone={fieldTones.amber}>
-              <input
-                className={inputClass}
-                type="date"
-                value={dob}
-                max={arrivalDate}
-                onChange={(event) => setDob(event.target.value)}
-                required
-              />
-              {dob ? (
-                <span className="mt-1 block text-xs font-medium text-[#007A5E]">
-                  Age: {formatAgeLabel(dob, arrivalDate)} (as of {arrivalDate})
-                </span>
-              ) : null}
-            </FieldLabel>
+            <InteractiveDateOfBirthField
+              label="Date of birth"
+              icon={Cake}
+              tone={fieldTones.amber}
+              inputClass={inputClass}
+              value={dob}
+              max={arrivalDate}
+              asOfDate={arrivalDate}
+              required
+              onChange={setDob}
+            />
             <FieldLabel label="Origin · ఎలా వచ్చింది" icon={MapPin} tone={fieldTones.rose}>
               <select className={inputClass} value={origin} onChange={(event) => setOrigin(event.target.value)} aria-label="Origin">
                 <PicklistOptions list="origin" />
               </select>
             </FieldLabel>
+            {origin === "BORN_HERE" ? (
+              <FieldLabel label="Mother buffalo" icon={PawPrint} tone={fieldTones.teal}>
+                <select
+                  className={inputClass}
+                  value={damId}
+                  onChange={(event) => setDamId(event.target.value)}
+                  aria-label="Mother buffalo"
+                >
+                  <option value="">Select mother</option>
+                  {(herd.data?.data ?? [])
+                    .filter((item) => item.sex === "FEMALE" && item.life_stage !== "CALF")
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.animal_no}
+                        {item.name ? ` · ${item.name}` : ""}
+                      </option>
+                    ))}
+                </select>
+              </FieldLabel>
+            ) : null}
             <FieldLabel label="Arrival date" icon={CalendarCheck} tone={fieldTones.blue}>
               <input
                 className={inputClass}
@@ -466,13 +562,38 @@ export function AnimalRegistrationPanel() {
               />
             </FieldLabel>
             <FieldLabel label="Colour" icon={Palette} tone={fieldTones.fuchsia}>
-              <input className={inputClass} value={colour} onChange={(event) => setColour(event.target.value)} />
+              <select
+                className={inputClass}
+                value={colour}
+                onChange={(event) => onColourChange(event.target.value)}
+                aria-label="Colour"
+              >
+                <PicklistOptions list="animalColour" />
+              </select>
             </FieldLabel>
             <FieldLabel label="Marks" icon={ScanSearch} tone={fieldTones.cyan}>
-              <input className={inputClass} value={marks} onChange={(event) => setMarks(event.target.value)} />
+              <select
+                className={inputClass}
+                value={marks}
+                onChange={(event) => setMarks(event.target.value)}
+                aria-label="Marks"
+              >
+                <PicklistOptions list="animalMarks" />
+              </select>
             </FieldLabel>
             <FieldLabel label="Weight (kg)" icon={Scale} tone={fieldTones.orange}>
-              <input className={inputClass} value={weight} onChange={(event) => setWeight(event.target.value)} inputMode="decimal" />
+              <WeightField list="adultWeightKg" value={weight} onChange={setWeight} ariaLabel="Weight" />
+            </FieldLabel>
+            <FieldLabel label="Milk eligibility · పాల స్థితి" icon={Milk} tone={fieldTones.teal}>
+              <select
+                className={inputClass}
+                value={eligibility}
+                onChange={(event) => setEligibility(event.target.value)}
+                aria-label="Milk eligibility"
+              >
+                <option value="PENDING">Non-milking (పాలు ఇవ్వని)</option>
+                <option value="ELIGIBLE">Milking (పాలు ఇచ్చే)</option>
+              </select>
             </FieldLabel>
           </div>
         </section>
@@ -535,76 +656,42 @@ export function AnimalRegistrationPanel() {
                     <option value="OPENING_HERD">Already on farm (ఇప్పటికే ఫారంలో)</option>
                   </select>
                 </FieldLabel>
-                <FieldLabel label="Calf date of birth" icon={Cake} tone={fieldTones.amber}>
-                  <input
-                    className={inputClass}
-                    type="date"
-                    value={calfDob}
-                    max={arrivalDate}
-                    onChange={(event) => {
-                      const nextDob = event.target.value;
-                      setCalfDob(nextDob);
-                      if (nextDob) {
-                        const age = ageAtDate(nextDob, arrivalDate);
-                        setCalfAgeMonths(age.months);
-                      } else {
-                        setCalfAgeMonths("");
-                      }
-                    }}
-                  />
-                  {calfDob ? (
-                    <span className="mt-1 block text-xs font-medium text-[#007A5E]">
-                      Age: {formatAgeLabel(calfDob, arrivalDate)} (as of {arrivalDate})
-                    </span>
-                  ) : null}
-                </FieldLabel>
-                <FieldLabel label="Calf age (months) · నెలలు" icon={Clock} tone={fieldTones.teal}>
-                  <input
-                    className={inputClass}
-                    value={calfAgeMonths}
-                    onChange={(event) => {
-                      let digits = event.target.value.replace(/\D/g, "");
-                      if (digits !== "") {
-                        digits = String(Math.min(11, parseNonNegativeInt(digits)));
-                      }
-                      setCalfAgeMonths(digits);
-                      if (digits !== "") {
-                        const estimated = dobFromAge(arrivalDate, 0, parseNonNegativeInt(digits));
-                        if (estimated) {
-                          setCalfDob(estimated);
-                        }
-                      } else {
-                        setCalfDob("");
-                      }
-                    }}
-                    inputMode="numeric"
-                    placeholder="0–11"
-                    maxLength={2}
-                  />
-                </FieldLabel>
+                <InteractiveDateOfBirthField
+                  label="Calf date of birth"
+                  icon={Cake}
+                  tone={fieldTones.amber}
+                  inputClass={inputClass}
+                  value={calfDob}
+                  max={arrivalDate}
+                  asOfDate={arrivalDate}
+                  onChange={setCalfDob}
+                />
                 <FieldLabel label="Calf colour" icon={Palette} tone={fieldTones.fuchsia}>
-                  <input
+                  <select
                     className={inputClass}
                     value={calfColour}
                     onChange={(event) => setCalfColour(event.target.value)}
-                    placeholder="Optional"
-                  />
+                    aria-label="Calf colour"
+                  >
+                    <PicklistOptions list="animalColour" />
+                  </select>
                 </FieldLabel>
                 <FieldLabel label="Calf marks" icon={ScanSearch} tone={fieldTones.cyan}>
-                  <input
+                  <select
                     className={inputClass}
                     value={calfMarks}
                     onChange={(event) => setCalfMarks(event.target.value)}
-                    placeholder="Optional"
-                  />
+                    aria-label="Calf marks"
+                  >
+                    <PicklistOptions list="animalMarks" />
+                  </select>
                 </FieldLabel>
                 <FieldLabel label="Calf weight (kg)" icon={Scale} tone={fieldTones.orange}>
-                  <input
-                    className={inputClass}
+                  <WeightField
+                    list="calfWeightKg"
                     value={calfWeight}
-                    onChange={(event) => setCalfWeight(event.target.value)}
-                    inputMode="decimal"
-                    placeholder="Optional"
+                    onChange={setCalfWeight}
+                    ariaLabel="Calf weight"
                   />
                 </FieldLabel>
               </div>
@@ -643,26 +730,74 @@ export function AnimalRegistrationPanel() {
                   required
                 />
               </FieldLabel>
-              <FieldLabel label="Seller village" icon={MapPin} tone={fieldTones.rose}>
+              <FieldLabel label="Seller phone number" icon={Phone} tone={fieldTones.teal}>
+                <input
+                  className={inputClass}
+                  type="tel"
+                  inputMode="tel"
+                  value={sellerPhone}
+                  onChange={(event) => setSellerPhone(event.target.value)}
+                  placeholder="Optional 10-digit mobile number"
+                />
+              </FieldLabel>
+              <FieldLabel label="Seller address" icon={MapPin} tone={fieldTones.rose}>
                 <input className={inputClass} value={sellerVillage} onChange={(event) => setSellerVillage(event.target.value)} />
               </FieldLabel>
               <FieldLabel label="Price (INR)" icon={IndianRupee} tone={fieldTones.emerald}>
                 <input className={inputClass} value={price} onChange={(event) => setPrice(event.target.value)} required inputMode="decimal" />
               </FieldLabel>
-              <FieldLabel label="Invoice number" icon={FileText} tone={fieldTones.slate}>
-                <input className={inputClass} value={invoiceNo} onChange={(event) => setInvoiceNo(event.target.value)} />
-              </FieldLabel>
               <FieldLabel label="Transport cost (INR)" icon={Truck} tone={fieldTones.amber}>
                 <input className={inputClass} value={transportCost} onChange={(event) => setTransportCost(event.target.value)} inputMode="decimal" />
               </FieldLabel>
-              <FieldLabel label="Amount paid (INR)" icon={Wallet} tone={fieldTones.teal}>
-                <input className={inputClass} value={paidAmount} onChange={(event) => setPaidAmount(event.target.value)} inputMode="decimal" />
+              <FieldLabel label="Total INR paid" icon={Wallet} tone={fieldTones.teal}>
+                <input
+                  className={`${inputClass} bg-[#F4F7F8] text-[#00313C]`}
+                  readOnly
+                  aria-readonly="true"
+                  value={totalInrPaidLabel || "—"}
+                  tabIndex={-1}
+                />
+                <p className="mt-1 text-xs text-[#63666A]">Auto-filled as price plus transport cost.</p>
               </FieldLabel>
               <FieldLabel label="Payment method" icon={CreditCard} tone={fieldTones.violet}>
-                <select className={inputClass} value={paidMethod} onChange={(event) => setPaidMethod(event.target.value)} aria-label="Payment method">
+                <select
+                  className={inputClass}
+                  value={paidMethod}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    setPaidMethod(next);
+                    if (next !== "UPI") {
+                      setInvoiceNo("");
+                    }
+                  }}
+                  aria-label="Payment method"
+                >
                   <PicklistOptions list="paymentMethod" />
                 </select>
               </FieldLabel>
+              <FieldLabel label="Invoice / UPI reference" icon={FileText} tone={fieldTones.slate}>
+                <input
+                  className={`${inputClass} ${!isUpiPayment ? "opacity-50" : ""}`}
+                  value={invoiceNo}
+                  disabled={!isUpiPayment}
+                  onChange={(event) => setInvoiceNo(event.target.value)}
+                  placeholder={isUpiPayment ? "UPI txn id or invoice no." : "Select UPI payment to enter"}
+                />
+              </FieldLabel>
+              <div className="md:col-span-2">
+                <FieldLabel label="Purchase bill (optional)" icon={ImagePlus} tone={fieldTones.cyan}>
+                  <span className="text-xs text-[#63666A]">PNG, JPG, PDF, TXT, or DOCX (up to 10 MB)</span>
+                  <input
+                    className={`${inputClass} mt-1`}
+                    type="file"
+                    accept={purchaseBillAccept}
+                    onChange={(event) => setPurchaseBillFile(event.target.files?.[0] ?? null)}
+                  />
+                  {purchaseBillFile ? (
+                    <span className="mt-1 block text-xs text-[#63666A]">{purchaseBillFile.name}</span>
+                  ) : null}
+                </FieldLabel>
+              </div>
             </div>
           </section>
         ) : (
